@@ -1,10 +1,11 @@
+import { Chart, registerables } from 'chart.js'
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Chart, registerables } from 'chart.js'
-Chart.register(...registerables)
 import { useAuth } from '../state/auth'
+Chart.register(...registerables)
 
 export default function Vendedor(){
+  const [ticketModal, setTicketModal] = useState(false)
   const navigate = useNavigate()
   const { user } = useAuth()
   const [lugar, setLugar] = useState('')
@@ -42,7 +43,8 @@ export default function Vendedor(){
     localStorage.setItem('boletos', JSON.stringify(all))
     localStorage.setItem('boletos_updated_at', Date.now())
     setLugar(''); setCliente(''); setTelefono('')
-    renderAll()
+    setTicketModal(true)
+    //renderAll()
   }
 
   function myTickets(){ return tickets.filter(t=>t.vendedor === user.user) }
@@ -135,6 +137,17 @@ export default function Vendedor(){
           <canvas id="chartVend" ref={chartRef} height="240"></canvas>
         </div>
       </div>
+      {
+        ticketModal && (
+          <div style={{position:'fixed', top:0, width:'100%', height:'100%', display:'flex',justifyContent:'center', alignItems:'center', left:0, right:0, bottom:0, backgroundColor:'rgba(0,0,0,0.7)'}} onClick={()=>setTicketModal(false)}>
+            <div className="modal-card neon-card" onClick={e=>e.stopPropagation()}>
+              <h2>Detalle del Boleto</h2>
+              {/* Detalles del boleto */}
+              <button onClick={()=>setTicketModal(false)}>Cerrar</button>
+            </div>
+          </div>
+        )
+      }
     </div>
   )
 }
