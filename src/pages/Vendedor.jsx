@@ -134,8 +134,12 @@ export default function Vendedor() {
     // Ordenar de mayor a menor (competencia)
     const sorted = Object.entries(agg).sort((a, b) => b[1] - a[1])
 
-    const labels = sorted.map(e => e[0])
-    const values = sorted.map(e => e[1])
+      // asignar color fijo a vendedores nuevos
+      labels.forEach(v => {
+        if(!colorMap.current[v]){
+          colorMap.current[v] = randomColor()
+        }
+      })
 
     // Asignar color fijo a vendedores nuevos
     labels.forEach(v => {
@@ -159,22 +163,39 @@ export default function Vendedor() {
               backgroundColor: labels.map(l => colorMap.current[l]),
               borderColor: labels.map(l => colorMap.current[l]),
               borderWidth: 2
+            }]
+          },
+          options:{
+            responsive:true,
+            animation:{
+              duration:800,
+              easing:'easeOutBounce'
+            },
+            scales:{ 
+              y:{ beginAtZero:true } 
+            },
+            plugins:{
+              legend:{ display:false }
             }
-          ]
-        },
-        options: {
-          responsive: true,
-          animation: {
-            duration: 800,
-            easing: 'easeOutBounce'
-          },
-          scales: {
-            y: { beginAtZero: true }
-          },
-          plugins: {
-            legend: { display: false }
           }
-        }
+        })
+      } else {
+        // actualización en tiempo real
+        vendChartRef.current.data.labels = labels
+        vendChartRef.current.data.datasets[0].data = values
+        vendChartRef.current.data.datasets[0].backgroundColor = labels.map(l => colorMap.current[l])
+        vendChartRef.current.data.datasets[0].borderColor = labels.map(l => colorMap.current[l])
+        vendChartRef.current.update()
+      }
+    }
+
+    function sendMsg(){
+      if(!msg.trim()) return
+      const ch = JSON.parse(localStorage.getItem('chat')||'[]')
+      ch.push({
+        from: user.user,
+        text: msg,
+        at: new Date().toLocaleTimeString()
       })
     } else {
       // Actualización en tiempo real
@@ -183,8 +204,11 @@ export default function Vendedor() {
       chartInstanceRef.current.data.datasets[0].backgroundColor = labels.map(l => colorMap.current[l])
       chartInstanceRef.current.data.datasets[0].borderColor = labels.map(l => colorMap.current[l])
       chartInstanceRef.current.update()
+      localStorage.setItem('chat', JSON.stringify(ch))
+      localStorage.setItem('chat_updated_at', Date.now())
+      setMsg('')
+      renderAll()
     }
-  }
 
   // Send chat message
   function sendMsg() {
