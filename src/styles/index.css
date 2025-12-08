@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 :root {
   --neon-pink: #ff0080;
   --neon-purple: #bf40ff;
@@ -254,3 +255,28 @@ tr:hover {
   border-color: var(--neon-purple);
   box-shadow: 0 0 25px rgba(191, 64, 255, 0.3);
 }
+=======
+:root{--bg:#07101f;--card:#0e2433;--accent:#6cd4ff}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#041026,#07101f);font-family:Inter,Arial;color:#eaf8ff;padding:20px}
+.wrap{max-width:1100px;margin:18px auto;display:grid;grid-template-columns:360px 1fr;gap:18px}
+.vendor-wrap{max-width:1000px;margin:18px auto;display:grid;grid-template-columns:1fr 420px;gap:18px}
+.card{background:var(--card);padding:16px;border-radius:12px;border:1px solid rgba(108,212,255,0.06);box-shadow:0 10px 30px rgba(0,0,0,0.5)}
+h2{margin:0 0 10px;color:var(--accent)}
+label{display:block;font-size:13px;color:#bfeeff;margin-top:8px}
+input,select,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);color:#eaf8ff}
+button{margin-top:10px;padding:10px;border-radius:8px;border:none;background:var(--accent);color:#042631;cursor:pointer;font-weight:700}
+.small{font-size:13px;color:#bfeeff;margin-top:8px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03);text-align:left;font-size:13px}
+#chatBox{height:220px;overflow:auto;padding:8px;background:rgba(0,0,0,0.25);border-radius:8px;border:1px solid rgba(108,212,255,0.08)}
+.msgAdmin{color:#9ff}
+.msgVend{color:#9ffbda}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.center-card{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px}
+.neon-card{ width:420px; background:var(--card); border-radius:14px; padding:26px; box-shadow:0 8px 40px rgba(7,16,31,0.7); border:1px solid rgba(108,212,255,0.1) }
+.lead{color:#bfeeff; font-size:14px}
+.info{margin-top:14px; font-size:13px; background:rgba(0,0,0,0.25); padding:12px; border-radius:8px; color:#bfeeff}
+.num{font-size:20px;color:var(--accent)}
+.card-stats .stat{ padding:12px; border-radius:8px }
+>>>>>>> 51e861ab7baa279fa06361f4a5fcdba2da16aafc
