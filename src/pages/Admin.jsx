@@ -154,7 +154,7 @@ export default function Admin(){
       </div>
 
       <div className="wrap">
-        {/* CREAR USUARIO */}
+        {/* Crear Usuarios*/}
         <div className="card">
           <h3>Crear Vendedor / Admin</h3>
           <label>Usuario</label><input value={newUser} onChange={e=>setNewUser(e.target.value)} />

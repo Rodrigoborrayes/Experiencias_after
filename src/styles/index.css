@@ -1,305 +1,327 @@
+/* ==========================
+   VARIABLES DE COLOR
+============================ */
 :root {
   --neon-pink: #ff0080;
   --neon-purple: #bf40ff;
 
-  /* Nuevas escalas de azules */
-  --blue-100: #e0f4ff;
   --blue-200: #b3e4ff;
   --blue-300: #80cfff;
   --blue-400: #4db6ff;
   --blue-500: #1aa0ff;
-  --blue-600: #007bff;
-  --blue-700: #005fcc;
   --blue-800: #003e80;
-  --blue-900: #001f40;
 
-  --electric-cyan: #e9fcff;
-  --pool-blue: #30c0ff;
-  --deep-night: #0a0120;
-  --dark-purple: #1d0936;
-  --water-blue: #002f55;
-
-  --white-glow: #ffffff;
-  --pink-glow: rgba(255, 0, 128, 0.28);
-  --purple-glow: rgba(191, 64, 255, 0.35);
-  --cyan-glow: rgba(0, 229, 255, 0.45);
+  --white-glow: rgba(255, 255, 255, 0.9);
+  --cyan-glow: rgba(0, 229, 255, 0.65);
+  --purple-glow: rgba(191, 64, 255, 0.55);
 }
 
+/* ==========================
+   RESETEO BÁSICO
+============================ */
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: linear-gradient(
-    180deg,
-    var(--deep-night) 0%,
-    var(--dark-purple) 28%,
-    var(--water-blue) 60%,
-    var(--blue-900) 100%
-  );
-  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
-  color: var(--white-glow);
-  padding: 20px;
   min-height: 100vh;
-
-  /* Luz sutil global */
-  text-shadow: 0 0 6px rgba(255,255,255,0.1);
+  font-family: "Inter", sans-serif;
+  color: var(--white-glow);
+  overflow: hidden;
+  position: relative;
+  background: radial-gradient(circle at 30% 20%, #120030, #030014 60%, #000010);
 }
 
-.wrap {
-  max-width: 1100px;
-  margin: 18px auto;
-  display: grid;
-  grid-template-columns: 360px 1fr;
-  gap: 24px;
-}
-
-.vendor-wrap {
-  max-width: 1000px;
-  margin: 18px auto;
-  display: grid;
-  grid-template-columns: 1fr 420px;
-  gap: 24px;
-}
-
-.card {
-  background: linear-gradient(
-    135deg, 
-    rgba(10, 2, 28, 0.9) 0%, 
-    rgba(15, 8, 40, 0.85) 45%, 
-    rgba(0, 60, 120, 0.35) 100%
-  );
-  backdrop-filter: blur(14px);
-  padding: 24px;
-  border-radius: 18px;
-  border: 1.5px solid rgba(191, 64, 255, 0.35);
-
-  /* Nueva sombra azul */
-  box-shadow:
-    0 8px 32px var(--purple-glow),
-    0 0 28px rgba(0, 132, 255, 0.2),
-    inset 0 0 25px rgba(0, 200, 255, 0.15);
-
-  transition: all 0.35s ease;
-}
-
-.card:hover {
-  transform: translateY(-4px);
-  border-color: var(--blue-400);
-
-  /* Glow azul + rosa */
-  box-shadow:
-    0 14px 44px rgba(0, 140, 255, 0.4),
-    0 0 60px rgba(255, 0, 128, 0.35),
-    inset 0 0 35px rgba(0, 229, 255, 0.25);
-}
-
-h2 {
-  margin: 0 0 16px;
-  color: var(--blue-300);
-  font-weight: 700;
-  letter-spacing: 1px;
-  font-size: 22px;
-  padding-bottom: 12px;
-  text-transform: uppercase;
-
-  text-shadow:
-    0 0 12px var(--cyan-glow),
-    0 0 28px rgba(0, 150, 255, 0.3);
-}
-
-h2::after {
-  content: '';
+/* ===========================================
+   LOGO ORIGINAL DE FONDO (NO SE BORRA)
+=========================================== */
+body::before {
+  content: "";
   position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 70px;
-  height: 3px;
-  background: linear-gradient(90deg, var(--pool-blue), var(--blue-200));
-  box-shadow: 0 0 10px var(--pool-blue);
+  inset: 0;
+  background-image: url("../assets/THE_AFTER__1_-removebg-preview.png");
+  background-size: 900px;
+  opacity: 0.08;
+  mix-blend-mode: screen;
+  animation: floatParticles 18s linear infinite;
+  z-index: 0;
 }
 
-label {
-  color: var(--blue-200);
-  margin-top: 14px;
-  margin-bottom: 6px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  font-size: 11px;
+@keyframes floatParticles {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-500px); }
 }
 
-input, select, textarea {
+/* ===========================================
+   LOGO FLOTANTE CYBER (NUEVA ANIMACIÓN)
+=========================================== */
+.floating-bg-logo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 1350px;
+  height: 1350px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.floating-bg-logo img {
   width: 100%;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1.5px solid var(--blue-500);
-  background: rgba(0, 74, 120, 0.35);
-  color: var(--white-glow);
-  font-size: 14px;
-  transition: all 0.25s ease;
+  height: 100%;
+  opacity: 0.12;
+  object-fit: contain;
+  filter: drop-shadow(0 0 40px var(--cyan-glow));
+  animation: logoFloatBehind 8s cubic-bezier(0.65, 0.05, 0.36, 1) infinite;
 }
 
-input:focus, select:focus, textarea:focus {
-  border-color: var(--pool-blue);
-  background: rgba(0, 110, 180, 0.45);
-  box-shadow: 0 0 22px rgba(0, 180, 255, 0.35);
+@keyframes logoFloatBehind {
+  0% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 0.10;
+    filter: drop-shadow(0 0 40px var(--cyan-glow));
+  }
+  30% {
+    transform: translate(calc(-50% + 8px), calc(-50% - 14px)) scale(1.04) rotate(1deg);
+    opacity: 0.17;
+    filter: drop-shadow(0 0 55px var(--purple-glow));
+  }
+  70% {
+    transform: translate(calc(-50% - 12px), calc(-50% + 16px)) scale(1.07) rotate(-1deg);
+    opacity: 0.20;
+    filter: drop-shadow(0 0 60px var(--neon-pink));
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 0.12;
+    filter: drop-shadow(0 0 40px var(--cyan-glow));
+  }
 }
 
-button {
-  margin-top: 16px;
-  padding: 12px 24px;
-  border-radius: 12px;
-  border: none;
-  background: linear-gradient(135deg, var(--blue-400), var(--blue-700));
-  color: var(--white-glow);
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 14px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-
-  box-shadow:
-    0 4px 20px rgba(0, 132, 255, 0.35),
-    0 0 26px rgba(0, 200, 255, 0.35);
-
-  transition: all 0.35s ease;
+/* ===========================================
+   GRID CYBER FUTURISTA
+=========================================== */
+.cyber-grid {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+      rgba(0, 150, 255, 0.05) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(0, 150, 255, 0.05) 1px,
+      transparent 1px
+    );
+  background-size: 45px 45px;
+  animation: gridMove 30s linear infinite;
+  z-index: 2;
 }
 
-button:hover {
-  transform: translateY(-3px);
-  background: linear-gradient(135deg, var(--blue-500), var(--blue-800));
-  box-shadow:
-    0 6px 32px rgba(0, 174, 255, 0.45),
-    0 0 40px rgba(0, 229, 255, 0.5);
+@keyframes gridMove {
+  0% { transform: translateY(0) translateX(0); }
+  100% { transform: translateY(240px) translateX(240px); }
 }
 
-button:active {
-  transform: translateY(0);
+/* ===========================================
+   GLOW CIRCLES ANIMADOS
+=========================================== */
+.glow-circle {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  filter: blur(130px);
+  opacity: 0.55;
+  animation: floatGlow 12s ease-in-out infinite alternate;
+  z-index: 1;
 }
 
-.small {
-  color: var(--blue-200);
-  margin-top: 8px;
-  line-height: 1.5;
+.glow1 {
+  background: var(--purple-glow);
+  top: 12%;
+  left: 10%;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 16px;
+.glow2 {
+  background: var(--cyan-glow);
+  right: 8%;
+  bottom: 10%;
+  animation-duration: 15s;
 }
 
-th, td {
-  padding: 12px;
-  border-bottom: 1px solid rgba(0, 190, 255, 0.2);
-  font-size: 13px;
+@keyframes floatGlow {
+  0% { transform: translate(0,0) scale(1); }
+  100% { transform: translate(40px,-30px) scale(1.2); }
 }
 
-th {
-  background: rgba(0, 60, 120, 0.4);
-  color: var(--blue-300);
-  text-shadow: 0 0 10px var(--cyan-glow);
-}
-
-tr:hover {
-  background: rgba(0, 190, 255, 0.1);
-}
-
-#chatBox {
-  height: 220px;
-  overflow: auto;
-  padding: 12px;
-  background: rgba(0, 74, 122, 0.25);
-  border-radius: 12px;
-  border: 1.5px solid rgba(0, 200, 255, 0.35);
-}
-
-.msgAdmin {
-  color: var(--neon-pink);
-  text-shadow: 0 0 8px var(--pink-glow);
-}
-
-.msgVend {
-  color: var(--pool-blue);
-  text-shadow: 0 0 8px var(--cyan-glow);
-}
-
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
+/* ===========================================
+   CARD LOGIN
+=========================================== */
 .center-card {
+  position: relative;
+  z-index: 5;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
 }
 
 .neon-card {
+  width: 430px;
+  padding: 40px;
+  border-radius: 22px;
+  background: rgba(15, 5, 32, 0.6);
+  backdrop-filter: blur(26px);
+  border: 2px solid rgba(0, 200, 255, 0.35);
+  box-shadow:
+    0 0 20px rgba(0, 200, 255, 0.25),
+    0 0 40px rgba(255, 0, 160, 0.25);
+  animation: pulseGlow 4s ease-in-out infinite;
+  position: relative;
+}
+
+@keyframes pulseGlow {
+  0%,100% { 
+    box-shadow:
+      0 0 25px rgba(0, 200, 255, 0.3),
+      0 0 40px rgba(255, 0, 160, 0.25);
+  }
+  50% { 
+    box-shadow:
+      0 0 45px rgba(0, 200, 255, 0.55),
+      0 0 70px rgba(255, 0, 160, 0.35);
+  }
+}
+
+/* ===========================================
+   HALO ANIMADO DETRÁS DEL LOGIN
+=========================================== */
+.neon-card::after {
+  content: "";
+  position: absolute;
+  top: -120px;
+  left: -120px;
+
   width: 420px;
-  background: linear-gradient(
-    135deg,
-    rgba(10, 2, 28, 0.9),
-    rgba(20, 10, 50, 0.8),
-    rgba(0, 60, 120, 0.35)
+  height: 420px;
+
+  background: radial-gradient(
+    circle,
+    rgba(0, 200, 255, 0.6),
+    rgba(255, 0, 160, 0.4),
+    rgba(0, 0, 40, 0)
   );
-  backdrop-filter: blur(15px);
-  border-radius: 20px;
-  padding: 32px;
 
-  border: 1.5px solid rgba(191, 64, 255, 0.4);
-  box-shadow:
-    0 16px 48px rgba(0, 132, 255, 0.35),
-    0 0 60px rgba(255, 0, 128, 0.25);
+  border-radius: 50%;
+  filter: blur(95px);
+  opacity: 0.55;
+
+  z-index: -1;
+  animation: loginAura 8s ease-in-out infinite alternate;
 }
 
-.lead {
+@keyframes loginAura {
+  0% {
+    transform: scale(1) translate(0, 0);
+    opacity: 0.45;
+    filter: blur(85px);
+  }
+  50% {
+    transform: scale(1.15) translate(20px, -10px);
+    opacity: 0.70;
+    filter: blur(115px);
+  }
+  100% {
+    transform: scale(1) translate(-10px, 20px);
+    opacity: 0.50;
+    filter: blur(85px);
+  }
+}
+
+/* ===========================================
+   LOGO LOGIN
+=========================================== */
+.login-logo {
+  position: relative;
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+.login-logo img {
+  width: 140px;
+  filter: drop-shadow(0 0 16px var(--cyan-glow));
+  animation: logoFloat 4s ease-in-out infinite;
+}
+
+@keyframes logoFloat {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* ===========================================
+   TITULO
+=========================================== */
+.login-title {
+  text-align: center;
+  font-size: 26px;
   color: var(--blue-200);
-  font-size: 15px;
-  line-height: 1.6;
+  text-shadow: 0 0 16px var(--cyan-glow);
 }
 
-.info {
-  margin-top: 20px;
-  background: rgba(255,255,255,0.08);
-  padding: 16px;
-  border-radius: 12px;
-  border-left: 3px solid var(--blue-400);
-  color: var(--blue-100);
-
-  box-shadow: 0 0 15px rgba(0, 229, 255, 0.2);
+.subtitle {
+  text-align: center;
+  color: var(--blue-400);
+  font-size: 14px;
+  margin-bottom: 25px;
 }
 
-.num {
-  font-size: 28px;
+/* ===========================================
+   INPUTS
+=========================================== */
+.input-icon {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.input-icon .icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  font-size: 18px;
   color: var(--blue-200);
-  font-weight: 700;
-  text-shadow: 0 0 20px var(--cyan-glow);
 }
 
-.card-stats .stat {
-  padding: 16px;
+.input-icon input {
+  padding-left: 42px;
+}
+
+input {
+  width: 100%;
+  padding: 12px 14px;
   border-radius: 12px;
-  background: linear-gradient(
-    135deg,
-    rgba(10, 20, 40, 0.35),
-    rgba(0, 60, 120, 0.25)
-  );
-  border: 1.5px solid rgba(0, 200, 255, 0.3);
-  transition: all 0.3s ease;
+  border: 1.4px solid rgba(0, 150, 255, 0.4);
+  background: rgba(0, 40, 70, 0.45);
+  color: white;
 }
 
-.card-stats .stat:hover {
-  transform: translateX(4px);
-  border-color: var(--blue-400);
+/* ===========================================
+   BOTON
+=========================================== */
+button {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--blue-500), var(--blue-800));
+  border: none;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  transition: transform .2s ease;
+}
 
-  box-shadow:
-    0 0 25px rgba(0, 229, 255, 0.4),
-    inset 0 0 20px rgba(0, 150, 255, 0.2);
+button:hover {
+  transform: scale(1.03);
 }
