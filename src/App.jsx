@@ -5,6 +5,7 @@ import Login from './pages/Login'
 import AdminProtected from './pages/protectedRoutes/AdminProtected'
 import SellerProtected from './pages/protectedRoutes/SellerProtected'
 import Vendedor from './pages/Vendedor'
+import Qr from './pages/Qr'
 import { AuthProvider } from './state/auth'
 
 export default function App(){
@@ -25,8 +26,15 @@ export default function App(){
           <Route path='/vendedor' element={<Vendedor/>} />
         </Route>
 
+        <Route element={<AdminProtected/>}>
+          <Route path='/Qr' element={<Qr/>} />
+        </Route>
+
         {/* Ruta para manejar rutas no definidas */}
         <Route path='*' element={<Navigate to='/' replace/>} />
+
+        <Route path='*' element={<Navigate to='/' replace/>} />
+
       </Routes>
     </AuthProvider>
   )
