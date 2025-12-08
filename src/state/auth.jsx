@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 
 const AuthContext = createContext(null)
 
@@ -11,16 +11,18 @@ export function AuthProvider({children}){
     localStorage.setItem('currentUser', JSON.stringify(user))
   },[user])
 
-  function login(found){
-    setUser(found)
+  function login(userData){
+    setUser(userData)
+    localStorage.setItem('userRole', userData?.role || '')
   }
 
   function logout(){
     setUser(null)
     localStorage.removeItem('currentUser')
+    localStorage.removeItem('userRole')
   }
 
-  return <AuthContext.Provider value={{user, login, logout}}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{user, login, logout, setUser}}>{children}</AuthContext.Provider>
 }
 
 export function useAuth(){ return useContext(AuthContext) }

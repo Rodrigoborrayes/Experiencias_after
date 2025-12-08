@@ -1,14 +1,27 @@
-import React, { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../state/auth'
+import { useUserAuth } from '../state/useAuth'
 
 export default function Login(){
   const navigate = useNavigate()
-  const { login } = useAuth()
   const [user, setUser] = useState('')
   const [pass, setPass] = useState('')
+  const { handleSubmit, loading, error } = useUserAuth()
+  const { user: authUser } = useAuth()
 
-  // reset default users on first load (same behavior as original)
+  // Redirigir si ya está autenticado
+  useEffect(() => {
+    if (authUser) {
+      if (authUser.role === 'admin') {
+        navigate('/admin')
+      } else if (authUser.role === 'vendedor') {
+        navigate('/vendedor')
+      }
+    }
+  }, [authUser, navigate])
+
+  // Inicializar usuarios por defecto
   useEffect(()=>{
     const defaultUsers = [
       {user:'admin@lume.com', pass:'Admin123', role:'admin', name:'admin'},
@@ -17,14 +30,16 @@ export default function Login(){
     localStorage.setItem('usuarios', JSON.stringify(defaultUsers))
   },[])
 
-  function handleLogin(){
-    const users = JSON.parse(localStorage.getItem('usuarios')||'[]')
-    const found = users.find(x=>x.user === user && x.pass === pass)
-    if(!found){ alert('Usuario o contraseña incorrectos'); return }
-    localStorage.setItem('currentUser', JSON.stringify(found))
-    login(found)
-    if(found.role === 'admin') navigate('/admin')
-    else navigate('/vendedor')
+  const onSubmit = async (e) => {
+    e.preventDefault()
+    const userData = await handleSubmit(user, pass)
+    if (userData) {
+      if (userData.role === 'admin') {
+        navigate('/admin')
+      } else if (userData.role === 'vendedor') {
+        navigate('/vendedor')
+      }
+    }
   }
 
   return (
@@ -32,11 +47,28 @@ export default function Login(){
       <div className="card neon-card">
         <h1>AFTER — Iniciar sesión</h1>
         <p className="lead">Admin por defecto: <b>admin@lume.com / Admin123</b></p>
-        <label>Usuario</label>
-        <input value={user} onChange={e=>setUser(e.target.value)} placeholder="Ej: admin@lume.com" />
-        <label>Contraseña</label>
-        <input type="password" value={pass} onChange={e=>setPass(e.target.value)} placeholder="•••••••" />
-        <button onClick={handleLogin}>Entrar</button>
+        
+        <form onSubmit={onSubmit}>
+          <label>Usuario</label>
+          <input 
+            value={user} 
+            onChange={e=>setUser(e.target.value)} 
+            placeholder="Ej: admin@lume.com"
+            disabled={loading}
+          />
+          <label>Contraseña</label>
+          <input 
+            type="password" 
+            value={pass} 
+            onChange={e=>setPass(e.target.value)} 
+            placeholder="•••••••"
+            disabled={loading}
+          />
+          {error && <div style={{color: 'red', marginBottom: '10px'}}>{error}</div>}
+          <button type="submit" disabled={loading}>
+            {loading ? 'Cargando...' : 'Entrar'}
+          </button>
+        </form>
 
         <div className="info"><b>Nota:</b> La sesión se guarda y cada usuario será enviado a su panel correspondiente.</div>
         <div className="small">Usuarios iniciales:<br/>• Admin: <b>admin@lume.com</b> / <b>Admin123</b><br/>• Vendedor: <b>vendedor@lume.com</b> / <b>Vendedor123</b></div>

@@ -1,26 +1,31 @@
-import React from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
-import Login from './pages/Login'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import Admin from './pages/Admin'
-import Vendedor from './pages/Vendedor'
 import Home from './pages/Home'
-import { AuthProvider, useAuth } from './state/auth'
-
-function PrivateRoute({ children, role }){
-  const { user } = useAuth()
-  if(!user) return <Navigate to='/login' replace />
-  if(role && user.role !== role) return <Navigate to='/' replace />
-  return children
-}
+import Login from './pages/Login'
+import AdminProtected from './pages/protectedRoutes/AdminProtected'
+import SellerProtected from './pages/protectedRoutes/SellerProtected'
+import Vendedor from './pages/Vendedor'
+import { AuthProvider } from './state/auth'
 
 export default function App(){
   return (
     <AuthProvider>
       <Routes>
+        {/* Rutas publicas */}
         <Route path='/' element={<Home/>} />
         <Route path='/login' element={<Login/>} />
-        <Route path='/admin' element={<PrivateRoute role='admin'><Admin/></PrivateRoute>} />
-        <Route path='/vendedor' element={<PrivateRoute role='vendedor'><Vendedor/></PrivateRoute>} />
+
+        {/* Rutas protegidas para administradores */}
+        <Route element={<AdminProtected/>}>
+          <Route path='/admin' element={<Admin/>} />
+        </Route>
+
+        {/* Rutas protegidas para vendedores */}
+        <Route element={<SellerProtected/>}>
+          <Route path='/vendedor' element={<Vendedor/>} />
+        </Route>
+
+        {/* Ruta para manejar rutas no definidas */}
         <Route path='*' element={<Navigate to='/' replace/>} />
       </Routes>
     </AuthProvider>
