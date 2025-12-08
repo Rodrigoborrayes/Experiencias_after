@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Chart, registerables } from 'chart.js'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 Chart.register(...registerables)
 
 export default function Admin(){
@@ -141,6 +141,9 @@ export default function Admin(){
     }
   }
 
+  function navigateQR(){
+    navigate('/qr-registration')
+  }
   const {agg, total, count} = computeSales()
 
   // =============================
@@ -195,9 +198,10 @@ export default function Admin(){
               <div className="small">Ganancia total</div>
               <div style={{fontSize:20, color:'#6cd4ff', marginTop:6}}>${total.toFixed(2)}</div>
             </div>
-            <div style={{width:220, background:'rgba(255,255,255,0.02)', padding:12, borderRadius:8}}>
-              <div className="small">Boletos vendidos</div>
+            <div id='to-qr' onClick={navigateQR} style={{width:220, background:'rgba(255,255,255,0.02)', padding:12, borderRadius:8, cursor:"pointer"}}>
+              <div  className="small">Boletos vendidos </div>
               <div style={{fontSize:20, color:'#6cd4ff', marginTop:6}}>{count}</div>
+              <span style={{color:"gray", fontSize:"10px"}}>Click para ir a ver los boletos vendidos</span>
             </div>
           </div>
 

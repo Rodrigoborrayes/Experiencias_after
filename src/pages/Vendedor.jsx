@@ -1,6 +1,6 @@
 import { Chart, registerables } from 'chart.js'
 import React, { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../state/auth'
 Chart.register(...registerables)
 
@@ -222,6 +222,7 @@ export default function Vendedor(){
     <div style={{padding:20}}>
       <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12}}>
         <h2>Vendedor — Neon Ice</h2>
+        <Link to="/qr-registration" style={{marginRight:12, color:'#6cd4ff', textDecoration:'none', fontSize: '16px'}}> Busqueda de Boletos </Link>
         <button 
           className="btn-logout" 
           onClick={()=>{ localStorage.removeItem('currentUser'); navigate('/login') }} 
