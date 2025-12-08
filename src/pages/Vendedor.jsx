@@ -1,3 +1,4 @@
+import React from 'react'
 import { Chart, registerables } from 'chart.js'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -29,6 +30,14 @@ export default function Vendedor() {
   const chartRef = useRef(null)
   const chartInstanceRef = useRef(null)
 
+  // Mapa de colores por vendedor para mantener color fijo
+  const colorMap = useRef({})
+
+  // Genera un color aleatorio fijo por vendedor
+  function randomColor() {
+    return `hsl(${Math.floor(Math.random() * 360)}, 82%, 62%)`
+  }
+
   // Initialize component
   useEffect(() => {
     const cur = JSON.parse(localStorage.getItem('currentUser') || 'null')
@@ -40,7 +49,7 @@ export default function Vendedor() {
     loadData()
     window.addEventListener('storage', handleStorageChange)
     return () => window.removeEventListener('storage', handleStorageChange)
-  }, [])
+  }, [navigate])
 
   // Handle external storage changes
   function handleStorageChange(ev) {
@@ -54,11 +63,6 @@ export default function Vendedor() {
     setTickets(JSON.parse(localStorage.getItem('boletos') || '[]'))
     setChat(JSON.parse(localStorage.getItem('chat') || '[]'))
   }
-
-  // Refresh chart after state updates
-  useEffect(() => {
-    refreshChart()
-  }, [tickets])
 
   // Get user's tickets
   function getMyTickets() {
@@ -117,18 +121,29 @@ export default function Vendedor() {
     loadData()
   }
 
-  // Manage chart lifecycle
+  // Manage chart - Gráfica de competencia
   function refreshChart() {
     const all = JSON.parse(localStorage.getItem('boletos') || '[]')
     const agg = {}
 
+    // Sumar ventas por vendedor
     all.forEach(t => {
       if (!agg[t.vendedor]) agg[t.vendedor] = 0
       agg[t.vendedor] += Number(t.precio || 0)
     })
 
-    const labels = Object.keys(agg).sort()
-    const values = labels.map(l => agg[l])
+    // Ordenar de mayor a menor (competencia)
+    const sorted = Object.entries(agg).sort((a, b) => b[1] - a[1])
+
+    const labels = sorted.map(e => e[0])
+    const values = sorted.map(e => e[1])
+
+    // Asignar color fijo a vendedores nuevos
+    labels.forEach(v => {
+      if (!colorMap.current[v]) {
+        colorMap.current[v] = randomColor()
+      }
+    })
 
     if (!chartRef.current) return
 
@@ -140,31 +155,34 @@ export default function Vendedor() {
           labels,
           datasets: [
             {
-              label: 'Ventas (MXN)',
+              label: 'Ventas Totales por Vendedor',
               data: values,
-              backgroundColor: 'rgba(108,212,255,0.18)',
-              borderColor: '#6cd4ff',
-              borderWidth: 1
+              backgroundColor: labels.map(l => colorMap.current[l]),
+              borderColor: labels.map(l => colorMap.current[l]),
+              borderWidth: 2
             }
           ]
         },
         options: {
           responsive: true,
-          maintainAspectRatio: true,
+          animation: {
+            duration: 800,
+            easing: 'easeOutBounce'
+          },
           scales: {
-            y: {
-              beginAtZero: true,
-              ticks: { callback: val => `$${val}` }
-            }
+            y: { beginAtZero: true }
           },
           plugins: {
-            legend: { display: true }
+            legend: { display: false }
           }
         }
       })
     } else {
+      // Actualización en tiempo real
       chartInstanceRef.current.data.labels = labels
       chartInstanceRef.current.data.datasets[0].data = values
+      chartInstanceRef.current.data.datasets[0].backgroundColor = labels.map(l => colorMap.current[l])
+      chartInstanceRef.current.data.datasets[0].borderColor = labels.map(l => colorMap.current[l])
       chartInstanceRef.current.update()
     }
   }
@@ -192,6 +210,11 @@ export default function Vendedor() {
     navigate('/login')
   }
 
+  // Refresh chart after state updates
+  useEffect(() => {
+    refreshChart()
+  }, [tickets])
+
   const my = computeMyTotals()
 
   return (
@@ -199,7 +222,11 @@ export default function Vendedor() {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <h2>Vendedor — Neon Ice</h2>
-        <button className="btn-logout" onClick={handleLogout} style={{ background: '#ff6d6d' }}>
+        <button
+          className="btn-logout"
+          onClick={handleLogout}
+          style={{ background: '#ff6d6d' }}
+        >
           Cerrar sesión
         </button>
       </div>
@@ -287,7 +314,7 @@ export default function Vendedor() {
             </div>
           </div>
 
-          <h4 style={{ marginTop: 14 }}>Gráfica: Ventas por vendedor (tiempo real)</h4>
+          <h4 style={{ marginTop: 14 }}>Gráfica: Competencia de Ventas (Venta de boletos)</h4>
           <canvas id="chartVend" ref={chartRef} height="240"></canvas>
         </div>
       </div>
@@ -313,24 +340,26 @@ export default function Vendedor() {
         >
           <div className="modal-card neon-card" onClick={e => e.stopPropagation()} style={{ maxWidth: 500 }}>
             <h2>Revisa la información del boleto</h2>
-            
-            <div style={{ 
-              background: 'rgba(108,212,255,0.08)', 
-              padding: 16, 
-              borderRadius: 8, 
-              marginBottom: 20,
-              border: '1px solid rgba(108,212,255,0.2)'
-            }}>
+
+            <div
+              style={{
+                background: 'rgba(108,212,255,0.08)',
+                padding: 16,
+                borderRadius: 8,
+                marginBottom: 20,
+                border: '1px solid rgba(108,212,255,0.2)'
+              }}
+            >
               <div style={{ marginBottom: 12 }}>
                 <label style={{ color: '#9ff', fontSize: 12, fontWeight: 'bold' }}>LUGAR</label>
                 <p style={{ margin: '4px 0 0 0', fontSize: 16, color: '#fff' }}>{lugar}</p>
               </div>
-              
+
               <div style={{ marginBottom: 12 }}>
                 <label style={{ color: '#9ff', fontSize: 12, fontWeight: 'bold' }}>NOMBRE DEL CLIENTE</label>
                 <p style={{ margin: '4px 0 0 0', fontSize: 16, color: '#fff' }}>{cliente}</p>
               </div>
-              
+
               <div style={{ marginBottom: 0 }}>
                 <label style={{ color: '#9ff', fontSize: 12, fontWeight: 'bold' }}>TELÉFONO</label>
                 <p style={{ margin: '4px 0 0 0', fontSize: 16, color: '#fff' }}>{telefono}</p>
@@ -340,10 +369,12 @@ export default function Vendedor() {
             <h3 style={{ marginBottom: 12, color: '#aaa' }}>Selecciona tipo de boleto:</h3>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
-              <button 
-                onClick={() => selectTicketType(100)} 
-                style={{ 
-                  flex: 1, 
+              <button
+                onClick={() => selectTicketType(100)}
+                style={{
+                  flex: 1,
+                  background: 'rgba(108,212,255,0.25)',
+                  borderColor: '#6cd4ff',
                   padding: '12px 16px',
                   cursor: 'pointer'
                 }}
@@ -351,10 +382,12 @@ export default function Vendedor() {
                 <div style={{ fontSize: 14, fontWeight: 'bold' }}>General</div>
                 <div style={{ fontSize: 18, color: '#6cd4ff', marginTop: 4 }}>$100</div>
               </button>
-              <button 
-                onClick={() => selectTicketType(150)} 
-                style={{ 
-                  flex: 1, 
+              <button
+                onClick={() => selectTicketType(150)}
+                style={{
+                  flex: 1,
+                  background: 'rgba(255,180,0,0.25)',
+                  borderColor: '#ffa500',
                   padding: '12px 16px',
                   cursor: 'pointer'
                 }}
@@ -364,9 +397,9 @@ export default function Vendedor() {
               </button>
             </div>
 
-            <button 
-              onClick={() => setShowPriceModal(false)} 
-              style={{ width: '100%',  }}
+            <button
+              onClick={() => setShowPriceModal(false)}
+              style={{ width: '100%', background: 'transparent', borderColor: '#666' }}
             >
               Cancelar
             </button>
@@ -392,32 +425,38 @@ export default function Vendedor() {
             zIndex: 1000
           }}
         >
-          <div className="modal-card neon-card" style={{ textAlign: 'center', maxWidth: 500 }} onClick={e => e.stopPropagation()}>
+          <div
+            className="modal-card neon-card"
+            style={{ textAlign: 'center', maxWidth: 500 }}
+            onClick={e => e.stopPropagation()}
+          >
             <h2 style={{ color: '#6cd4ff', marginBottom: 20 }}>Confirma tu boleto</h2>
-            
-            <div style={{ 
-              background: 'rgba(108,212,255,0.08)', 
-              padding: 16, 
-              borderRadius: 8,
-              border: '1px solid rgba(108,212,255,0.2)',
-              marginBottom: 20,
-              textAlign: 'left'
-            }}>
+
+            <div
+              style={{
+                background: 'rgba(108,212,255,0.08)',
+                padding: 16,
+                borderRadius: 8,
+                border: '1px solid rgba(108,212,255,0.2)',
+                marginBottom: 20,
+                textAlign: 'left'
+              }}
+            >
               <div style={{ marginBottom: 12, paddingBottom: 12, borderBottom: '1px dashed rgba(255,255,255,0.1)' }}>
                 <label style={{ color: '#9ff', fontSize: 12, fontWeight: 'bold' }}>LUGAR</label>
                 <p style={{ margin: '6px 0 0 0', fontSize: 16, color: '#fff' }}>{lugar}</p>
               </div>
-              
+
               <div style={{ marginBottom: 12, paddingBottom: 12, borderBottom: '1px dashed rgba(255,255,255,0.1)' }}>
                 <label style={{ color: '#9ff', fontSize: 12, fontWeight: 'bold' }}>CLIENTE</label>
                 <p style={{ margin: '6px 0 0 0', fontSize: 16, color: '#fff' }}>{cliente}</p>
               </div>
-              
+
               <div style={{ marginBottom: 12, paddingBottom: 12, borderBottom: '1px dashed rgba(255,255,255,0.1)' }}>
                 <label style={{ color: '#9ff', fontSize: 12, fontWeight: 'bold' }}>TELÉFONO</label>
                 <p style={{ margin: '6px 0 0 0', fontSize: 16, color: '#fff' }}>{telefono}</p>
               </div>
-              
+
               <div>
                 <label style={{ color: '#ffa500', fontSize: 12, fontWeight: 'bold' }}>TIPO DE BOLETO</label>
                 <p style={{ margin: '6px 0 0 0', fontSize: 18, color: '#ffa500', fontWeight: 'bold' }}>
@@ -427,16 +466,29 @@ export default function Vendedor() {
             </div>
 
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-              <button 
+              <button
                 onClick={() => {
                   setShowConfirmModal(false)
                   setShowPriceModal(true)
                 }}
+                style={{
+                  flex: 1,
+                  background: 'transparent',
+                  borderColor: '#666',
+                  cursor: 'pointer'
+                }}
               >
                 Editar
               </button>
-              <button 
+              <button
                 onClick={confirmAndSaveTicket}
+                style={{
+                  flex: 1,
+                  background: 'rgba(108,212,255,0.25)',
+                  borderColor: '#6cd4ff',
+                  cursor: 'pointer',
+                  fontWeight: 'bold'
+                }}
               >
                 Confirmar Boleto
               </button>
