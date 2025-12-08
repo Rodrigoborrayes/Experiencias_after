@@ -139,7 +139,7 @@ export default function Admin(){
       {reporteError && <div style={{color: 'red', padding: '10px', background: '#ffe0e0', marginBottom: '10px'}}>{reporteError}</div>}
 
       <div className="wrap">
-        {/* CREAR RP */}
+        {/* Crear Usuarios*/}
         <div className="card">
           <h3>Crear RP / Admin</h3>
           <label>Email</label><input value={newUserEmail} onChange={e=>setNewUserEmail(e.target.value)} type="email" />
