@@ -1,4 +1,3 @@
-import React from 'react'
 import { Chart, registerables } from 'chart.js'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -373,8 +372,6 @@ export default function Vendedor() {
                 onClick={() => selectTicketType(100)}
                 style={{
                   flex: 1,
-                  background: 'rgba(108,212,255,0.25)',
-                  borderColor: '#6cd4ff',
                   padding: '12px 16px',
                   cursor: 'pointer'
                 }}
@@ -386,8 +383,6 @@ export default function Vendedor() {
                 onClick={() => selectTicketType(150)}
                 style={{
                   flex: 1,
-                  background: 'rgba(255,180,0,0.25)',
-                  borderColor: '#ffa500',
                   padding: '12px 16px',
                   cursor: 'pointer'
                 }}
@@ -399,7 +394,7 @@ export default function Vendedor() {
 
             <button
               onClick={() => setShowPriceModal(false)}
-              style={{ width: '100%', background: 'transparent', borderColor: '#666' }}
+              style={{ width: '100%' }}
             >
               Cancelar
             </button>
@@ -484,8 +479,6 @@ export default function Vendedor() {
                 onClick={confirmAndSaveTicket}
                 style={{
                   flex: 1,
-                  background: 'rgba(108,212,255,0.25)',
-                  borderColor: '#6cd4ff',
                   cursor: 'pointer',
                   fontWeight: 'bold'
                 }}
