@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../state/auth'
-import { useUserAuth } from '../state/useAuth'
+import { useLogin } from '../services/useLogin'
 
 export default function Login(){
   const navigate = useNavigate()
-  const [user, setUser] = useState('')
+  const [email, setEmail] = useState('')
   const [pass, setPass] = useState('')
-  const { handleSubmit, loading, error } = useUserAuth()
+  const { handleLogin, loading, error } = useLogin()
   const { user: authUser } = useAuth()
 
   // Redirigir si ya está autenticado
@@ -15,28 +15,19 @@ export default function Login(){
     if (authUser) {
       if (authUser.role === 'admin') {
         navigate('/admin')
-      } else if (authUser.role === 'vendedor') {
+      } else if (authUser.role === 'vendedor' || authUser.role === 'rp') {
         navigate('/vendedor')
       }
     }
   }, [authUser, navigate])
 
-  // Inicializar usuarios por defecto
-  useEffect(()=>{
-    const defaultUsers = [
-      {user:'admin@lume.com', pass:'Admin123', role:'admin', name:'admin'},
-      {user:'vendedor@lume.com', pass:'Vendedor123', role:'vendedor', name:'vendedor'}
-    ]
-    localStorage.setItem('usuarios', JSON.stringify(defaultUsers))
-  },[])
-
   const onSubmit = async (e) => {
     e.preventDefault()
-    const userData = await handleSubmit(user, pass)
+    const userData = await handleLogin(email, pass)
     if (userData) {
       if (userData.role === 'admin') {
         navigate('/admin')
-      } else if (userData.role === 'vendedor') {
+      } else if (userData.role === 'vendedor' || userData.role === 'rp') {
         navigate('/vendedor')
       }
     }
@@ -46,15 +37,16 @@ export default function Login(){
     <div className="center-card">
       <div className="card neon-card">
         <h1>AFTER — Iniciar sesión</h1>
-        <p className="lead">Admin por defecto: <b>admin@lume.com / Admin123</b></p>
+        <p className="lead">Ingresa tus credenciales</p>
         
         <form onSubmit={onSubmit}>
-          <label>Usuario</label>
+          <label>Email</label>
           <input 
-            value={user} 
-            onChange={e=>setUser(e.target.value)} 
-            placeholder="Ej: admin@lume.com"
+            value={email} 
+            onChange={e=>setEmail(e.target.value)} 
+            placeholder="tu@email.com"
             disabled={loading}
+            type="email"
           />
           <label>Contraseña</label>
           <input 
@@ -71,7 +63,6 @@ export default function Login(){
         </form>
 
         <div className="info"><b>Nota:</b> La sesión se guarda y cada usuario será enviado a su panel correspondiente.</div>
-        <div className="small">Usuarios iniciales:<br/>• Admin: <b>admin@lume.com</b> / <b>Admin123</b><br/>• Vendedor: <b>vendedor@lume.com</b> / <b>Vendedor123</b></div>
       </div>
     </div>
   )

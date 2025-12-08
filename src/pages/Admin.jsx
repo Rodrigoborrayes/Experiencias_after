@@ -1,111 +1,90 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Chart, registerables } from 'chart.js'
+import { useAuth } from '../state/auth'
+import { useRPs, useReportes } from '../services/useServices'
 Chart.register(...registerables)
 
 export default function Admin(){
   const navigate = useNavigate()
-  const [users, setUsers] = useState([])
-  const [boletos, setBoletos] = useState([])
-  const [chat, setChat] = useState([])
-  const [newUser, setNewUser] = useState('')
-  const [newPass, setNewPass] = useState('')
-  const [newRole, setNewRole] = useState('vendor')
-  const [adminMsg, setAdminMsg] = useState('')
+  const { user, logout } = useAuth()
+  
+  // Hooks para servicios
+  const { rps, loading: rpLoading, error: rpError, obtenerTodos: obtenerRPs, crear: crearRP, eliminar: eliminarRP } = useRPs()
+  const { loading: reporteLoading, error: reporteError, obtenerEstadisticas, obtenerRendimientoRPs } = useReportes()
+
+  // Estados locales
+  const [newUserEmail, setNewUserEmail] = useState('')
+  const [newUserPass, setNewUserPass] = useState('')
+  const [newUserRole, setNewUserRole] = useState('rp')
+  const [newUserNombre, setNewUserNombre] = useState('')
+  const [estadisticas, setEstadisticas] = useState(null)
+  const [rendimiento, setRendimiento] = useState(null)
 
   const chartRef = useRef(null)
   const chartInstance = useRef(null)
   const colorMap = useRef({})
 
   // =============================
-  //   INICIO / LOGIN / RECARGA
+  //   VERIFICACIÓN Y CARGA INICIAL
   // =============================
   useEffect(()=>{
-    const cur = JSON.parse(localStorage.getItem('currentUser')||'null')
-    if(!cur || cur.role !== 'admin'){ 
+    if(!user || user.role !== 'admin'){ 
       alert('Acceso denegado. Inicia sesión como admin desde login.')
       navigate('/login') 
       return 
     }
     loadAll()
-    window.addEventListener('storage', onStorage)
-    return ()=> window.removeEventListener('storage', onStorage)
-  },[])
+  },[user, navigate])
 
-  function onStorage(ev){
-    if(['boletos','usuarios','chat','boletos_updated_at','usuarios_updated_at','chat_updated_at'].includes(ev.key)){
-      loadAll()
+  const loadAll = async () => {
+    // Cargar todos los datos
+    await obtenerRPs()
+    const est = await obtenerEstadisticas()
+    const rend = await obtenerRendimientoRPs()
+    if(est) setEstadisticas(est.data)
+    if(rend) setRendimiento(rend.data)
+    setTimeout(()=> refreshChart(), 100)
+  }
+
+  // =============================
+  //   CREAR RP (USUARIO)
+  // =============================
+  const createRP = async () => {
+    if(!newUserEmail.trim() || !newUserPass.trim() || !newUserNombre.trim()){ 
+      alert('Completa todos los campos')
+      return 
     }
-  }
-
-  function loadAll(){
-    setUsers(JSON.parse(localStorage.getItem('usuarios')||'[]'))
-    setBoletos(JSON.parse(localStorage.getItem('boletos')||'[]'))
-    setChat(JSON.parse(localStorage.getItem('chat')||'[]'))
-    setTimeout(()=> refreshChart(),100)
-  }
-
-  // =============================
-  //   CREAR USUARIO
-  // =============================
-  function createUser(){
-    if(!newUser.trim()||!newPass.trim()){ alert('Completa los campos'); return }
-    const us = JSON.parse(localStorage.getItem('usuarios')||'[]')
-    if(us.find(x=>x.user===newUser)){ alert('Usuario ya existe'); return }
-    us.push({user:newUser, pass:newPass, role: newRole==='vendor'?'vendedor':'admin', name:newUser.split('@')[0]})
-    localStorage.setItem('usuarios', JSON.stringify(us))
-    localStorage.setItem('usuarios_updated_at', Date.now())
-    setNewUser(''); setNewPass('')
-    loadAll()
-  }
-
-  // =============================
-  //   CHAT ADMIN
-  // =============================
-  function sendAdminMsg(){
-    if(!adminMsg.trim()) return
-    const ch = JSON.parse(localStorage.getItem('chat')||'[]')
-    ch.push({from:'admin', text:adminMsg, at: new Date().toLocaleTimeString()})
-    localStorage.setItem('chat', JSON.stringify(ch))
-    localStorage.setItem('chat_updated_at', Date.now())
-    setAdminMsg('')
-    loadAll()
-  }
-
-  // =============================
-  //   VENTAS / COMPUTO
-  // =============================
-  function computeSales(){
-    const tickets = JSON.parse(localStorage.getItem('boletos')||'[]')
-    const agg = {}
-    let total=0
-    tickets.forEach(t=>{
-      if(!agg[t.vendedor]) agg[t.vendedor] = {count:0, total:0}
-      agg[t.vendedor].count +=1
-      agg[t.vendedor].total += Number(t.precio||0)
-      total += Number(t.precio||0)
+    
+    const resultado = await crearRP({
+      email: newUserEmail,
+      password: newUserPass,
+      name: newUserNombre,
+      role: newUserRole
     })
-    return {agg, total, count: tickets.length}
-  }
-
-  // =============================
-  //   COLORES FIJOS POR VENDEDOR
-  // =============================
-  function randomColor(){
-    return `hsl(${Math.floor(Math.random()*360)}, 82%, 62%)`
+    
+    if(resultado) {
+      alert('Usuario creado exitosamente')
+      setNewUserEmail('')
+      setNewUserPass('')
+      setNewUserNombre('')
+      setNewUserRole('rp')
+      await obtenerRPs()
+    }
   }
 
   // =============================
   //   GRÁFICA MEJORADA
   // =============================
-  function refreshChart(){
-    const {agg} = computeSales()
-    const labels = Object.keys(agg)
-    const values = labels.map(l=>agg[l].total)
+  const refreshChart = () => {
+    if(!rendimiento || !rendimiento.rpVentas) return
 
-    labels.forEach(v=>{
+    const labels = rendimiento.rpVentas.map(r => r.name || r.email)
+    const values = rendimiento.rpVentas.map(r => r.totalVentas || 0)
+
+    labels.forEach(v => {
       if(!colorMap.current[v]){
-        colorMap.current[v] = randomColor()
+        colorMap.current[v] = `hsl(${Math.floor(Math.random()*360)}, 82%, 62%)`
       }
     })
 
@@ -118,7 +97,7 @@ export default function Admin(){
         data:{
           labels,
           datasets:[{
-            label:'Ventas Totales',
+            label:'Ventas Totales por RP',
             data: values,
             backgroundColor: labels.map(l=>colorMap.current[l]),
             borderColor: labels.map(l=>colorMap.current[l]),
@@ -141,7 +120,9 @@ export default function Admin(){
     }
   }
 
-  const {agg, total, count} = computeSales()
+  // Calcular totales
+  const totalVentas = rendimiento?.totalVentas || 0
+  const totalBoletos = rendimiento?.totalBoletos || 0
 
   // =============================
   //   RENDER
@@ -150,41 +131,52 @@ export default function Admin(){
     <div style={{padding:20}}>
       <div className="topbar" style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
         <h2>Admin — AFTER</h2>
-        <button className="btn-logout" onClick={()=>{ localStorage.removeItem('currentUser'); navigate('/login') }} style={{background:'#ff6d6d'}}>Cerrar sesión</button>
+        <button className="btn-logout" onClick={()=>{ logout(); navigate('/login') }} style={{background:'#ff6d6d'}}>Cerrar sesión</button>
       </div>
 
+      {/* Mostrar errores */}
+      {rpError && <div style={{color: 'red', padding: '10px', background: '#ffe0e0', marginBottom: '10px'}}>{rpError}</div>}
+      {reporteError && <div style={{color: 'red', padding: '10px', background: '#ffe0e0', marginBottom: '10px'}}>{reporteError}</div>}
+
       <div className="wrap">
-        {/* CREAR USUARIO */}
+        {/* CREAR RP */}
         <div className="card">
-          <h3>Crear Vendedor / Admin</h3>
-          <label>Usuario</label><input value={newUser} onChange={e=>setNewUser(e.target.value)} />
-          <label>Contraseña</label><input type="password" value={newPass} onChange={e=>setNewPass(e.target.value)} />
+          <h3>Crear RP / Admin</h3>
+          <label>Email</label><input value={newUserEmail} onChange={e=>setNewUserEmail(e.target.value)} type="email" />
+          <label>Nombre</label><input value={newUserNombre} onChange={e=>setNewUserNombre(e.target.value)} />
+          <label>Contraseña</label><input type="password" value={newUserPass} onChange={e=>setNewUserPass(e.target.value)} />
           <label>Rol</label>
-          <select value={newRole} onChange={e=>setNewRole(e.target.value)}>
-            <option value="vendor">Vendedor</option>
+          <select value={newUserRole} onChange={e=>setNewUserRole(e.target.value)}>
+            <option value="rp">RP (Vendedor)</option>
             <option value="admin">Admin</option>
           </select>
-          <button onClick={createUser}>Crear usuario</button>
+          <button onClick={createRP} disabled={rpLoading}>{rpLoading ? 'Creando...' : 'Crear usuario'}</button>
 
-          <div className="small">Usuarios registrados:</div>
-          <div id="usersList" style={{marginTop:8}}>
-            {users.map(u => <div key={u.user} style={{padding:6, borderBottom:'1px dashed rgba(255,255,255,0.03)'}}>{u.user} — <small style={{color:'#bfeeff'}}>{u.role}</small></div>)}
+          <div className="small" style={{marginTop: 16}}>RPs Registrados:</div>
+          <div id="rpsList" style={{marginTop:8}}>
+            {rpLoading ? (
+              <div>Cargando RPs...</div>
+            ) : rps.length > 0 ? (
+              rps.map(rp => (
+                <div key={rp.id} style={{padding:6, borderBottom:'1px dashed rgba(255,255,255,0.03)'}}>
+                  {rp.name || rp.email} — <small style={{color:'#bfeeff'}}>{rp.role}</small>
+                  <button 
+                    onClick={async () => {
+                      if(confirm('¿Eliminar este usuario?')) {
+                        await eliminarRP(rp.id)
+                        await obtenerRPs()
+                      }
+                    }}
+                    style={{marginLeft: '10px', background: '#ff6d6d', padding: '4px 8px', border: 'none', color: 'white', cursor: 'pointer'}}
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              ))
+            ) : (
+              <div>No hay RPs registrados</div>
+            )}
           </div>
-
-          <hr style={{margin:'12px 0', border:'none', borderTop:'1px solid rgba(255,255,255,0.03)'}} />
-
-          {/* CHAT */}
-          <h3>Chat (Admin ↔ Vendedores)</h3>
-          <div id="chatBox" style={{height:220, overflow:'auto', padding:8, background:'rgba(0,0,0,0.25)', borderRadius:8, border:'1px solid rgba(108,212,255,0.08)'}}>
-            {chat.map((m,i)=>(
-              <div key={i} className={m.from==='admin'?'msgAdmin':'msgVend'}>
-                <b>{m.from.toUpperCase()}:</b> {m.text} <br/>
-                <small style={{color:'#bfeeff'}}>{m.at}</small>
-              </div>
-            ))}
-          </div>
-          <input value={adminMsg} onChange={e=>setAdminMsg(e.target.value)} placeholder="Escribe mensaje..." style={{marginTop:8}} />
-          <button onClick={sendAdminMsg}>Enviar</button>
         </div>
 
         {/* RESUMEN DE VENTAS */}
@@ -193,30 +185,40 @@ export default function Admin(){
           <div style={{display:'flex', gap:12, marginTop:10}}>
             <div style={{flex:1, background:'rgba(255,255,255,0.02)', padding:12, borderRadius:8}}>
               <div className="small">Ganancia total</div>
-              <div style={{fontSize:20, color:'#6cd4ff', marginTop:6}}>${total.toFixed(2)}</div>
+              <div style={{fontSize:20, color:'#6cd4ff', marginTop:6}}>${Number(totalVentas).toFixed(2)}</div>
             </div>
             <div style={{width:220, background:'rgba(255,255,255,0.02)', padding:12, borderRadius:8}}>
               <div className="small">Boletos vendidos</div>
-              <div style={{fontSize:20, color:'#6cd4ff', marginTop:6}}>{count}</div>
+              <div style={{fontSize:20, color:'#6cd4ff', marginTop:6}}>{totalBoletos}</div>
             </div>
           </div>
 
-          <h4 style={{marginTop:14}}>Ventas por Vendedor</h4>
+          <h4 style={{marginTop:14}}>Ventas por RP</h4>
           <table id="salesTable">
             <thead>
-              <tr><th>Vendedor</th><th>Boletos</th><th>Total</th><th>10% com.</th></tr>
+              <tr><th>RP</th><th>Boletos</th><th>Total</th><th>10% com.</th></tr>
             </thead>
             <tbody>
-              {Object.keys(agg).map(v => {
-                const row = agg[v]
-                const commission = (row.total*0.10).toFixed(2)
-                return (<tr key={v}><td>{v}</td><td>{row.count}</td><td>${row.total.toFixed(2)}</td><td>${commission}</td></tr>)
+              {rendimiento?.rpVentas?.map(rp => {
+                const commission = (rp.totalVentas * 0.10).toFixed(2)
+                return (
+                  <tr key={rp.id}>
+                    <td>{rp.name || rp.email}</td>
+                    <td>{rp.totalBoletos || 0}</td>
+                    <td>${rp.totalVentas?.toFixed(2) || 0}</td>
+                    <td>${commission}</td>
+                  </tr>
+                )
               })}
             </tbody>
           </table>
 
           <h4 style={{marginTop:14}}>Gráfica en tiempo real</h4>
-          <canvas ref={chartRef} height="220"></canvas>
+          {reporteLoading ? (
+            <div>Cargando gráfica...</div>
+          ) : (
+            <canvas ref={chartRef} height="220"></canvas>
+          )}
         </div>
       </div>
     </div>

@@ -13,6 +13,10 @@ export function AuthProvider({children}){
 
   function login(userData){
     setUser(userData)
+    // Guardar token si viene en userData
+    if(userData?.token){
+      localStorage.setItem('userToken', userData.token)
+    }
     localStorage.setItem('userRole', userData?.role || '')
   }
 
@@ -20,6 +24,7 @@ export function AuthProvider({children}){
     setUser(null)
     localStorage.removeItem('currentUser')
     localStorage.removeItem('userRole')
+    localStorage.removeItem('userToken')
   }
 
   return <AuthContext.Provider value={{user, login, logout, setUser}}>{children}</AuthContext.Provider>
