@@ -14,11 +14,10 @@ export function useLogin() {
     try {
       const response = await api.login(email, password);
       
-      // Guardar usuario y token en localStorage
       const userData = {
-        email: response.user.email,
+        email: response.user.email || response.user.correo,
         role: response.user.role,
-        name: response.user.name,
+        name: response.user.nombre || response.user.name,
         id: response.user.id,
         token: response.token,
       };
@@ -28,6 +27,7 @@ export function useLogin() {
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error al iniciar sesión';
       setError(errorMessage);
+      console.error('Error en handleLogin:', err);
       return null;
     } finally {
       setLoading(false);

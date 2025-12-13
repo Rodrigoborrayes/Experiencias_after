@@ -14,6 +14,7 @@ export default function App(){
         {/* Rutas publicas */}
         <Route path='/' element={<Home/>} />
         <Route path='/login' element={<Login/>} />
+        <Route path='/home' element={<Home/>} />
 
         {/* Rutas protegidas para administradores */}
         <Route element={<AdminProtected/>}>
@@ -26,7 +27,7 @@ export default function App(){
         </Route>
 
         {/* Ruta para manejar rutas no definidas */}
-        <Route path='*' element={<Navigate to='/' replace/>} />
+        <Route path='*' element={<Navigate to='/login' replace/>} />
       </Routes>
     </AuthProvider>
   )

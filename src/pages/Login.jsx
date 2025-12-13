@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useUserAuth } from '../state/useAuth';
+import { useLogin } from '../services/useLogin';
 import { useAuth } from '../state/auth';
 import afterLogo from '../assets/Logo-after.jpg';
 import floatingLogo from '../assets/THE_AFTER__1_-removebg-preview.png';
@@ -8,7 +8,7 @@ import floatingLogo from '../assets/THE_AFTER__1_-removebg-preview.png';
 export default function Login() {
   const navigate = useNavigate();
   const { user: authUser } = useAuth();
-  const { loading, error, handleSubmit } = useUserAuth();
+  const { loading, error, handleLogin } = useLogin();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -16,26 +16,16 @@ export default function Login() {
   useEffect(() => {
     if (authUser) {
       if (authUser.role === 'admin') navigate('/admin');
-      else if (authUser.role === 'vendedor') navigate('/vendedor');
+      else if (authUser.role === 'rp') navigate('/vendedor');
     }
   }, [authUser, navigate]);
 
-  useEffect(() => {
-    const defaultUsers = [
-      { user: 'admin@lume.com', pass: 'Admin123', role: 'admin', name: 'admin' },
-      { user: 'vendedor@lume.com', pass: 'Vendedor123', role: 'vendedor', name: 'vendedor' }
-    ];
-    if (!localStorage.getItem('usuarios')) {
-      localStorage.setItem('usuarios', JSON.stringify(defaultUsers));
-    }
-  }, []);
-
   const onSubmit = async (e) => {
     e.preventDefault();
-    const userData = await handleSubmit(email, password);
+    const userData = await handleLogin(email, password);
     if (userData) {
       if (userData.role === 'admin') navigate('/admin');
-      else if (userData.role === 'vendedor') navigate('/vendedor');
+      else if (userData.role === 'rp') navigate('/vendedor');
     }
   };
 
@@ -88,7 +78,6 @@ export default function Login() {
 
             {/* INPUT USUARIO */}
             <div className="input-icon improved-input">
-              <span className="icon">👤</span>
               <input
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -99,7 +88,6 @@ export default function Login() {
 
             {/* INPUT PASSWORD */}
             <div className="input-icon improved-input">
-              <span className="icon">🔒</span>
               <input
                 type="password"
                 value={password}

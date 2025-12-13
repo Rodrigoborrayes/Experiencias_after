@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import api from './api';
 
-// =====================
-// BOLETOS HOOKS
-// =====================
 export function useBoletos() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -29,7 +26,8 @@ export function useBoletos() {
     setLoading(true);
     try {
       const response = await api.obtenerBoletosRP();
-      setBoletos(response.boletos || []);
+      const boletosData = Array.isArray(response) ? response : (response.boletos || []);
+      setBoletos(boletosData);
       return response;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error al obtener boletos';
@@ -45,7 +43,8 @@ export function useBoletos() {
     setLoading(true);
     try {
       const response = await api.obtenerBoletosEvento(eventoId);
-      setBoletos(response.boletos || []);
+      const boletosData = Array.isArray(response) ? response : (response.boletos || []);
+      setBoletos(boletosData);
       return response;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error al obtener boletos';
@@ -89,9 +88,6 @@ export function useBoletos() {
   return { loading, error, boletos, crear, obtenerMios, obtenerPorEvento, obtenerPorQR, eliminar };
 }
 
-// =====================
-// EVENTOS HOOKS
-// =====================
 export function useEventos() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -117,7 +113,8 @@ export function useEventos() {
     setLoading(true);
     try {
       const response = await api.obtenerEventos();
-      setEventos(response.eventos || []);
+      const eventosData = Array.isArray(response) ? response : (response.eventos || []);
+      setEventos(eventosData);
       return response;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error al obtener eventos';
@@ -176,9 +173,6 @@ export function useEventos() {
   return { loading, error, eventos, crear, obtenerTodos, obtenerPorId, actualizar, eliminar };
 }
 
-// =====================
-// FASES HOOKS
-// =====================
 export function useFases() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -204,7 +198,8 @@ export function useFases() {
     setLoading(true);
     try {
       const response = await api.obtenerFasesPorEvento(eventoId);
-      setFases(response.fases || []);
+      const fasesData = Array.isArray(response) ? response : (response.fases || []);
+      setFases(fasesData);
       return response;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error al obtener fases';
@@ -278,9 +273,6 @@ export function useFases() {
   return { loading, error, fases, crear, obtenerPorEvento, obtenerPorId, actualizar, cambiarEstado, eliminar };
 }
 
-// =====================
-// REPORTES HOOKS
-// =====================
 export function useReportes() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -375,12 +367,9 @@ export function useReportes() {
     }
   };
 
-  return { loading, error, obtenerEstadisticas, obtenerRendimientoRPs, obtenerVentasPorEvento, obtenerVentasPorFase, obtenerResumenRP, obtenerAuditoria };
+  return { loading, error, obtenerEstadisticas, obtenerRendimientoRPs, obtenerVentasPorEvento, obtenerVentasPorFase, obtenerResumenRP, obtenerRegistrosAuditoria };
 }
 
-// =====================
-// RPs HOOKS
-// =====================
 export function useRPs() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -406,10 +395,12 @@ export function useRPs() {
     setLoading(true);
     try {
       const response = await api.obtenerRPs();
-      setRps(response.rps || []);
+      const rpsData = Array.isArray(response) ? response : (response.rps || []);
+      setRps(rpsData);
       return response;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error al obtener RPs';
+      console.error('Error al obtener RPs:', err);
       setError(errorMessage);
       return null;
     } finally {

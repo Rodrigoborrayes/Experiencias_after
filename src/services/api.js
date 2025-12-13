@@ -1,4 +1,3 @@
-// Servicio centralizado para todas las llamadas a la API
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 class APIService {
@@ -6,17 +5,17 @@ class APIService {
     this.baseURL = API_BASE_URL;
   }
 
-  // Obtener token del localStorage
   getToken() {
     try {
-      const user = JSON.parse(localStorage.getItem('currentUser') || 'null');
+      const userStr = localStorage.getItem('currentUser');
+      const user = JSON.parse(userStr || 'null');
       return user?.token || null;
-    } catch {
+    } catch (error) {
+      console.error('Error al obtener token:', error);
       return null;
     }
   }
 
-  // Configurar headers por defecto
   getHeaders() {
     const headers = {
       'Content-Type': 'application/json',
@@ -28,7 +27,6 @@ class APIService {
     return headers;
   }
 
-  // Método genérico para peticiones
   async request(endpoint, options = {}) {
     const url = `${this.baseURL}${endpoint}`;
     const config = {
@@ -44,6 +42,11 @@ class APIService {
       const data = await response.json();
 
       if (!response.ok) {
+        if (response.status === 401) {
+          console.warn('Token inválido o expirado. Limpiando sesión...');
+          localStorage.clear();
+          window.location.href = '/login';
+        }
         throw new Error(data.message || `Error ${response.status}`);
       }
 
@@ -54,13 +57,10 @@ class APIService {
     }
   }
 
-  // =====================
-  // AUTH ENDPOINTS
-  // =====================
-async login(email, password) {
-  return this.request('/auth/login', {
+  async login(email, password) {
+    return this.request('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ correo: email, contraseña: password }),
   });
 }
 
@@ -71,9 +71,6 @@ async login(email, password) {
     });
   }
 
-  // =====================
-  // BOLETOS ENDPOINTS
-  // =====================
   async crearBoleto(boletoData) {
     return this.request('/boletos', {
       method: 'POST',
@@ -105,9 +102,6 @@ async login(email, password) {
     });
   }
 
-  // =====================
-  // EVENTOS ENDPOINTS
-  // =====================
   async crearEvento(eventoData) {
     return this.request('/eventos', {
       method: 'POST',
@@ -140,9 +134,6 @@ async login(email, password) {
     });
   }
 
-  // =====================
-  // FASES ENDPOINTS
-  // =====================
   async crearFase(faseData) {
     return this.request('/fases', {
       method: 'POST',
@@ -182,9 +173,6 @@ async login(email, password) {
     });
   }
 
-  // =====================
-  // REPORTES ENDPOINTS
-  // =====================
   async obtenerEstadisticas() {
     return this.request('/reportes/estadisticas', {
       method: 'GET',
@@ -221,9 +209,6 @@ async login(email, password) {
     });
   }
 
-  // =====================
-  // RPs ENDPOINTS
-  // =====================
   async crearRP(rpData) {
     return this.request('/rps', {
       method: 'POST',
