@@ -4,15 +4,26 @@ const AuthContext = createContext(null)
 
 export function AuthProvider({children}){
   const [user, setUser] = useState(() => {
-    try{ return JSON.parse(localStorage.getItem('currentUser')||'null') }catch(e){ return null }
+    try{ 
+      const userStr = localStorage.getItem('currentUser');
+      const userData = JSON.parse(userStr || 'null');
+      return userData;
+    }catch(e){ 
+      console.error('Error parseando currentUser:', e);
+      return null;
+    }
   })
 
   useEffect(()=>{
-    localStorage.setItem('currentUser', JSON.stringify(user))
+    const userStr = JSON.stringify(user);
+    localStorage.setItem('currentUser', userStr);
   },[user])
 
   function login(userData){
     setUser(userData)
+    if(userData?.token){
+      localStorage.setItem('userToken', userData.token)
+    }
     localStorage.setItem('userRole', userData?.role || '')
   }
 
@@ -20,6 +31,7 @@ export function AuthProvider({children}){
     setUser(null)
     localStorage.removeItem('currentUser')
     localStorage.removeItem('userRole')
+    localStorage.removeItem('userToken')
   }
 
   return <AuthContext.Provider value={{user, login, logout, setUser}}>{children}</AuthContext.Provider>

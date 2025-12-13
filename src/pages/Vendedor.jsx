@@ -1,262 +1,324 @@
-  import React, { useEffect, useState } from 'react'
-  import { useNavigate } from 'react-router-dom'
-  import { Chart, registerables } from 'chart.js'
-  Chart.register(...registerables)
-  import { useAuth } from '../state/auth'
+import React, { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Chart, registerables } from 'chart.js'
+Chart.register(...registerables)
+import { useAuth } from '../state/auth'
+import { useBoletos, useReportes } from '../services/useServices'
 
-  export default function Vendedor(){
-    const navigate = useNavigate()
-    const { user } = useAuth()
-    const [lugar, setLugar] = useState('')
-    const [cliente, setCliente] = useState('')
-    const [telefono, setTelefono] = useState('')
-    const [tickets, setTickets] = useState([])
-    const [chat, setChat] = useState([])
-    const [msg, setMsg] = useState('')
-    const chartRef = React.useRef(null)
-    const vendChartRef = React.useRef(null)
+export default function Vendedor(){
+  const navigate = useNavigate()
+  const { user, logout } = useAuth()
+  
+  // Hooks para servicios
+  const { boletos, loading: boletoLoading, error: boletoError, crear: crearBoleto, obtenerMios } = useBoletos()
+  const { loading: reporteLoading, error: reporteError, obtenerResumenRP } = useReportes()
 
-    // mapa de colores por vendedor para mantener color fijo
-    const colorMap = React.useRef({})
+  // Estados locales
+  const [lugar, setLugar] = useState('')
+  const [cliente, setCliente] = useState('')
+  const [telefono, setTelefono] = useState('')
+  const [eventoId, setEventoId] = useState('')
+  const [faseId, setFaseId] = useState('')
+  const [precio, setPrecio] = useState('150')
+  const [resumen, setResumen] = useState(null)
+  
+  const chartRef = React.useRef(null)
+  const vendChartRef = React.useRef(null)
+  const colorMap = React.useRef({})
 
-    useEffect(()=>{
-      const cur = JSON.parse(localStorage.getItem('currentUser')||'null')
-      if(!cur){ alert('Inicia sesión desde login'); navigate('/login'); return }
-      renderAll()
-      window.addEventListener('storage', onStorage)
-      return ()=> window.removeEventListener('storage', onStorage)
-    },[])
+  // Verificar permisos y cargar datos
+  useEffect(()=>{
+    const storedUser = localStorage.getItem('currentUser');
+    if (storedUser) {
+      try {
+        JSON.parse(storedUser);
+      } catch(e) {
+        console.error('Error parseando usuario:', e);
+        navigate('/login');
+        return;
+      }
+    } else if (!user || !user.email) { 
+      alert('Inicia sesión desde login');
+      navigate('/login');
+      return;
+    }
+    
+    loadAll();
+  },[user, navigate])
 
-    function onStorage(ev){
-      if(['boletos','boletos_updated_at','chat','chat_updated_at'].includes(ev.key)) renderAll()
+  const loadAll = async () => {
+    await obtenerMios()
+    const res = await obtenerResumenRP()
+    if(res) {
+      setResumen(res.data)
+      setTimeout(()=> refreshChart(), 100)
+    }
+  }
+
+  // Crear nuevo boleto
+  const createTicket = async () => {
+    if(!lugar.trim() || !cliente.trim() || !telefono.trim() || !eventoId || !faseId){
+      alert('Completa todos los campos')
+      return
     }
 
-    function renderAll(){
-      setTickets(JSON.parse(localStorage.getItem('boletos')||'[]'))
-      setChat(JSON.parse(localStorage.getItem('chat')||'[]'))
-      setTimeout(()=> refreshChart(),100)
-    }
+    const resultado = await crearBoleto({
+      event_id: parseInt(eventoId),
+      phase_id: parseInt(faseId),
+      customer_name: cliente,
+      location: lugar,
+      phone: telefono,
+      price: parseFloat(precio)
+    })
 
-    function createTicket(){
-      if(!lugar.trim()||!cliente.trim()||!telefono.trim()){
-        alert('Completa todos los campos')
-        return
-      }
-      const ticket = { 
-        vendedor: user.user, 
-        lugar, 
-        cliente, 
-        telefono, 
-        precio:150, 
-        fecha: new Date().toLocaleString() 
-      }
-      const all = JSON.parse(localStorage.getItem('boletos')||'[]')
-      all.push(ticket)
-      localStorage.setItem('boletos', JSON.stringify(all))
-      localStorage.setItem('boletos_updated_at', Date.now())
-
+    if(resultado) {
+      alert('Boleto creado exitosamente')
       setLugar('')
       setCliente('')
       setTelefono('')
-      renderAll()
+      setEventoId('')
+      setFaseId('')
+      setPrecio('150')
+      await obtenerMios()
     }
+  }
 
-    function myTickets(){ 
-      return tickets.filter(t=>t.vendedor === user.user) 
-    }
+  // Obtener boletos del RP autenticado
+  const myTickets = boletos.filter(b => b.rp_id === user.id)
 
-    function computeMyTotals(){
-      const my = myTickets()
-      const total = my.reduce((s,t)=>s + Number(t.precio||0),0)
-      return { total, commission: total*0.10 }
-    }
+  // Actualizar gráfica de competencia
+  const refreshChart = () => {
+    if(!resumen || !resumen.competencia) return
 
-    // genera un color fijo por vendedor
-    function randomColor(){
-      return `hsl(${Math.floor(Math.random()*360)}, 82%, 62%)`
-    }
+    const labels = resumen.competencia.map(r => r.name || r.email)
+    const values = resumen.competencia.map(r => r.totalVentas || 0)
 
-    // GRAFICA DE COMPETENCIA
-    function refreshChart(){
-      const all = JSON.parse(localStorage.getItem('boletos')||'[]')
-      const agg = {}
+    labels.forEach(v => {
+      if(!colorMap.current[v]){
+        colorMap.current[v] = `hsl(${Math.floor(Math.random()*360)}, 82%, 62%)`
+      }
+    })
 
-      // sumar ventas por vendedor
-      all.forEach(t=>{
-        if(!agg[t.vendedor]) agg[t.vendedor]=0
-        agg[t.vendedor] += Number(t.precio||0)
-      })
+    const ctx = chartRef.current?.getContext('2d')
+    if(!ctx) return
 
-      // ordenar de mayor a menor (competencia)
-      const sorted = Object.entries(agg).sort((a,b)=> b[1] - a[1])
-
-      const labels = sorted.map(e => e[0])
-      const values = sorted.map(e => e[1])
-
-      // asignar color fijo a vendedores nuevos
-      labels.forEach(v => {
-        if(!colorMap.current[v]){
-          colorMap.current[v] = randomColor()
+    if(!vendChartRef.current){
+      vendChartRef.current = new Chart(ctx, {
+        type:'bar',
+        data:{
+          labels,
+          datasets:[{
+            label:'Ventas Totales por RP',
+            data: values,
+            backgroundColor: labels.map(l => colorMap.current[l]),
+            borderColor: labels.map(l => colorMap.current[l]),
+            borderWidth: 2
+          }]
+        },
+        options:{
+          responsive:true,
+          animation:{
+            duration:800,
+            easing:'easeOutBounce'
+          },
+          scales:{ 
+            y:{ beginAtZero:true } 
+          },
+          plugins:{
+            legend:{ display:false }
+          }
         }
       })
-
-      if(!vendChartRef.current){
-        const ctx = chartRef.current.getContext('2d')
-        vendChartRef.current = new Chart(ctx, {
-          type:'bar',
-          data:{
-            labels,
-            datasets:[{
-              label:'Ventas Totales por Vendedor',
-              data: values,
-              backgroundColor: labels.map(l => colorMap.current[l]),
-              borderColor: labels.map(l => colorMap.current[l]),
-              borderWidth: 2
-            }]
-          },
-          options:{
-            responsive:true,
-            animation:{
-              duration:800,
-              easing:'easeOutBounce'
-            },
-            scales:{ 
-              y:{ beginAtZero:true } 
-            },
-            plugins:{
-              legend:{ display:false }
-            }
-          }
-        })
-      } else {
-        // actualización en tiempo real
-        vendChartRef.current.data.labels = labels
-        vendChartRef.current.data.datasets[0].data = values
-        vendChartRef.current.data.datasets[0].backgroundColor = labels.map(l => colorMap.current[l])
-        vendChartRef.current.data.datasets[0].borderColor = labels.map(l => colorMap.current[l])
-        vendChartRef.current.update()
-      }
+    } else {
+      vendChartRef.current.data.labels = labels
+      vendChartRef.current.data.datasets[0].data = values
+      vendChartRef.current.data.datasets[0].backgroundColor = labels.map(l => colorMap.current[l])
+      vendChartRef.current.data.datasets[0].borderColor = labels.map(l => colorMap.current[l])
+      vendChartRef.current.update()
     }
+  }
 
-    function sendMsg(){
-      if(!msg.trim()) return
-      const ch = JSON.parse(localStorage.getItem('chat')||'[]')
-      ch.push({
-        from: user.user,
-        text: msg,
-        at: new Date().toLocaleTimeString()
-      })
-      localStorage.setItem('chat', JSON.stringify(ch))
-      localStorage.setItem('chat_updated_at', Date.now())
-      setMsg('')
-      renderAll()
-    }
+  // Calcular totales del RP
+  const myTotal = resumen?.miTotal || 0
+  const myCommission = resumen?.miComision || 0
 
-    useEffect(()=>{ renderAll() },[user])
-
-    const my = computeMyTotals()
-
-    return (
-      <div style={{padding:20}}>
-        <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12}}>
-          <h2>Vendedor — Neon Ice</h2>
-          <button 
-            className="btn-logout" 
-            onClick={()=>{ localStorage.removeItem('currentUser'); navigate('/login') }} 
-            style={{background:'#ff6d6d'}}
-          >
-            Cerrar sesión
-          </button>
+  return (
+    <div style={{padding:'20px', minHeight: '100vh', position: 'relative', zIndex: 100}}>
+      <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20, background: 'rgba(15, 5, 32, 0.8)', backdropFilter: 'blur(15px)', padding: '16px 20px', borderRadius: '12px', border: '1px solid rgba(0, 200, 255, 0.2)'}}>
+        <div>
+          <h2 style={{margin: 0, color: '#b3e4ff'}}>Panel de Vendedor</h2>
+          <p style={{margin: '4px 0 0 0', fontSize: '14px', color: '#80cfff', opacity: 0.8}}>Hola, {user?.name || user?.email}</p>
         </div>
+        <button 
+          className="btn-logout" 
+          onClick={()=>{ logout(); navigate('/login') }}
+        >
+          Cerrar Sesión
+        </button>
+      </div>
 
-        <div className="wrap vendor-wrap">
-          <div className="card">
-            <h3>Crear Boleto</h3>
+      <div className="wrap vendor-wrap">
+        <div className="card">
+          <h3>Crear Nuevo Boleto</h3>
 
-            <label>Lugar</label>
-            <input value={lugar} onChange={e=>setLugar(e.target.value)} />
-
-            <label>Nombre cliente</label>
-            <input value={cliente} onChange={e=>setCliente(e.target.value)} />
-
-            <label>Teléfono</label>
-            <input value={telefono} onChange={e=>setTelefono(e.target.value)} />
-
-            <label>Precio (fijo)</label>
-            <input disabled value="$150" />
-
-            <button onClick={createTicket}>Crear boleto</button>
-
-            <hr style={{margin:'12px 0', border:'none', borderTop:'1px solid rgba(255,255,255,0.03)'}} />
-
-            <h3>Mis boletos</h3>
-            <div id="myTickets" style={{marginTop:8}}>
-              {myTickets().map((t,i)=>(
-                <div key={i} style={{padding:8, borderBottom:'1px dashed rgba(255,255,255,0.04)'}}>
-                  <b>{t.cliente}</b> — {t.lugar}
-                  <br/>
-                  <small>{t.fecha}</small>
-                </div>
-              ))}
-              {myTickets().length===0 && <div className="small">No tienes ventas aún.</div>}
+          <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px'}}>
+            <div>
+              <label>ID del Evento</label>
+              <input 
+                type="number"
+                value={eventoId} 
+                onChange={e=>setEventoId(e.target.value)} 
+                placeholder="1"
+                style={{width: '100%'}}
+              />
             </div>
-
-            <h3 style={{marginTop:12}}>Chat con Admin</h3>
-
-            <div id="chatBox" style={{
-              height:200,
-              overflow:'auto',
-              padding:8,
-              background:'rgba(0,0,0,0.25)',
-              borderRadius:8,
-              border:'1px solid rgba(108,212,255,0.08)'
-            }}>
-              {chat.map((m,i)=>(
-                <div key={i} style={{marginBottom:6}}>
-                  <b style={{color: m.from==='admin' ? '#9ff' : '#9ffbda'}}>{m.from}:</b> {m.text}
-                  <br/>
-                  <small style={{color:'#bfeeff'}}>{m.at}</small>
-                </div>
-              ))}
+            <div>
+              <label>ID de la Fase</label>
+              <input 
+                type="number"
+                value={faseId} 
+                onChange={e=>setFaseId(e.target.value)} 
+                placeholder="1"
+                style={{width: '100%'}}
+              />
             </div>
-
-            <input 
-              id="msgVend" 
-              placeholder="Escribe mensaje" 
-              value={msg} 
-              onChange={e=>setMsg(e.target.value)} 
-            />
-            <button onClick={sendMsg}>Enviar</button>
           </div>
 
-          <div className="card">
-            <h3>Mi Resumen</h3>
-            <div className="card-stats" style={{display:'flex', gap:12}}>
-              <div className="stat" style={{
-                flex:1, 
-                background:'rgba(255,255,255,0.02)', 
-                padding:12, 
-                borderRadius:8
-              }}>
-                <div className="small">Total vendido</div>
-                <div id="myTotal" className="num">${my.total.toFixed(2)}</div>
-              </div>
+          <label>Lugar del Evento</label>
+          <input 
+            value={lugar} 
+            onChange={e=>setLugar(e.target.value)} 
+            placeholder="Ej: Main Stage, VIP Area..."
+          />
 
-              <div className="stat" style={{
-                width:220,
-                background:'rgba(255,255,255,0.02)',
-                padding:12,
-                borderRadius:8
-              }}>
-                <div className="small">Mi comisión (10%)</div>
-                <div id="myCommission" className="num">${my.commission.toFixed(2)}</div>
-              </div>
+          <label>Nombre del Cliente</label>
+          <input 
+            value={cliente} 
+            onChange={e=>setCliente(e.target.value)} 
+            placeholder="Nombre completo del cliente"
+          />
+
+          <label>Teléfono de Contacto</label>
+          <input 
+            value={telefono} 
+            onChange={e=>setTelefono(e.target.value)} 
+            placeholder="1234567890"
+            type="tel"
+          />
+
+          <label>Precio del Boleto</label>
+          <input 
+            type="number"
+            value={precio} 
+            onChange={e=>setPrecio(e.target.value)} 
+            placeholder="150.00"
+            step="0.01"
+          />
+
+          <button onClick={createTicket} disabled={boletoLoading} style={{marginTop: '16px'}}>
+            {boletoLoading ? 'Creando boleto...' : 'Crear Boleto'}
+          </button>
+
+          <div style={{marginTop: '24px', paddingTop: '20px', borderTop: '1px solid rgba(0, 200, 255, 0.2)'}}>
+            <h4 style={{color: '#80cfff', fontSize: '16px', marginBottom: 16}}>Mis Boletos Vendidos ({myTickets.length})</h4>
+            <div id="myTickets" style={{maxHeight: '400px', overflowY: 'auto'}}>
+              {boletoLoading ? (
+                <div style={{textAlign: 'center', padding: '30px', color: '#80cfff'}}>
+                  <div>Cargando boletos...</div>
+                </div>
+              ) : myTickets.length > 0 ? (
+                myTickets.map((t,i)=>(
+                  <div key={i} style={{
+                    padding:'16px', 
+                    borderRadius: '10px',
+                    background: 'rgba(0, 150, 255, 0.05)',
+                    marginBottom: '12px',
+                    border: '1px solid rgba(0, 150, 255, 0.15)',
+                    transition: 'all 0.3s ease'
+                  }}>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '8px'}}>
+                      <div>
+                        <div style={{fontWeight: 'bold', fontSize: '16px', color: '#b3e4ff', marginBottom: '4px'}}>
+                          {t.customer_name}
+                        </div>
+                        <div style={{fontSize: '13px', color: '#80cfff'}}>
+                          {t.location}
+                        </div>
+                      </div>
+                      <div style={{
+                        background: 'linear-gradient(135deg, #1aa0ff, #003e80)',
+                        padding: '6px 16px',
+                        borderRadius: '20px',
+                        fontSize: '16px',
+                        fontWeight: 'bold',
+                        color: 'white'
+                      }}>
+                        ${t.price}
+                      </div>
+                    </div>
+                    <div style={{
+                      fontSize: '11px', 
+                      color: '#6cd4ff', 
+                      background: 'rgba(0, 0, 0, 0.3)',
+                      padding: '6px 10px',
+                      borderRadius: '6px',
+                      fontFamily: 'monospace',
+                      marginTop: '8px'
+                    }}>
+                      QR: {t.qr}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div style={{textAlign: 'center', padding: '40px', color: '#80cfff', opacity: 0.6}}>
+                  <div style={{fontSize: '16px'}}>No tienes boletos creados aún</div>
+                  <div style={{fontSize: '13px', marginTop: '8px', opacity: 0.7}}>¡Crea tu primer boleto arriba!</div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <h3>Mi Resumen Personal</h3>
+          <div className="card-stats" style={{display:'flex', gap:16, marginTop: 16}}>
+            <div className="stat" style={{
+              flex:1, 
+              background:'linear-gradient(135deg, rgba(26, 160, 255, 0.15), rgba(0, 62, 128, 0.15))', 
+              padding:24, 
+              borderRadius:12,
+              border: '1px solid rgba(26, 160, 255, 0.3)',
+              textAlign: 'center'
+            }}>
+              <div style={{fontSize: '14px', color: '#80cfff', marginBottom: '8px'}}>Total Vendido</div>
+              <div id="myTotal" className="num" style={{fontSize: '36px', fontWeight: 'bold', color: '#1aa0ff'}}>${Number(myTotal).toFixed(2)}</div>
             </div>
 
-            <h4 style={{marginTop:14}}>Gráfica: Competencia de Ventas (Venta de boletos)</h4>
-            <canvas id="chartVend" ref={chartRef} height="240"></canvas>
+            <div className="stat" style={{
+              flex:1,
+              background:'linear-gradient(135deg, rgba(108, 212, 255, 0.15), rgba(77, 182, 255, 0.15))',
+              padding:24,
+              borderRadius:12,
+              border: '1px solid rgba(108, 212, 255, 0.3)',
+              textAlign: 'center'
+            }}>
+              <div style={{fontSize: '14px', color: '#80cfff', marginBottom: '8px'}}>Mi Comisión (10%)</div>
+              <div id="myCommission" className="num" style={{fontSize: '36px', fontWeight: 'bold', color: '#6cd4ff'}}>${Number(myCommission).toFixed(2)}</div>
+            </div>
+          </div>
+
+          <div style={{marginTop: 24}}>
+            <h4 style={{color: '#80cfff', fontSize: '16px', marginBottom: 16}}>Competencia de Ventas</h4>
+            {reporteLoading ? (
+              <div style={{textAlign: 'center', padding: '60px', color: '#80cfff'}}>
+                <div>Cargando gráfica...</div>
+              </div>
+            ) : (
+              <canvas id="chartVend" ref={chartRef} height="240"></canvas>
+            )}
           </div>
         </div>
       </div>
-    )
-  }
+    </div>
+  )
+}

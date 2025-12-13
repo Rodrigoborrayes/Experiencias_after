@@ -1,111 +1,100 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Chart, registerables } from 'chart.js'
+import { useAuth } from '../state/auth'
+import { useRPs, useReportes } from '../services/useServices'
 Chart.register(...registerables)
 
 export default function Admin(){
   const navigate = useNavigate()
-  const [users, setUsers] = useState([])
-  const [boletos, setBoletos] = useState([])
-  const [chat, setChat] = useState([])
-  const [newUser, setNewUser] = useState('')
-  const [newPass, setNewPass] = useState('')
-  const [newRole, setNewRole] = useState('vendor')
-  const [adminMsg, setAdminMsg] = useState('')
+  const { user, logout } = useAuth()
+  
+  // Hooks para servicios
+  const { rps, loading: rpLoading, error: rpError, obtenerTodos: obtenerRPs, crear: crearRP, eliminar: eliminarRP } = useRPs()
+  const { loading: reporteLoading, error: reporteError, obtenerEstadisticas, obtenerRendimientoRPs } = useReportes()
+
+  // Estados locales
+  const [newUserEmail, setNewUserEmail] = useState('')
+  const [newUserPass, setNewUserPass] = useState('')
+  const [newUserRole, setNewUserRole] = useState('rp')
+  const [newUserNombre, setNewUserNombre] = useState('')
+  const [formKey, setFormKey] = useState(0)
+  const [estadisticas, setEstadisticas] = useState(null)
+  const [rendimiento, setRendimiento] = useState(null)
 
   const chartRef = useRef(null)
   const chartInstance = useRef(null)
   const colorMap = useRef({})
 
-  // =============================
-  //   INICIO / LOGIN / RECARGA
-  // =============================
+  // Verificar permisos y cargar datos
   useEffect(()=>{
-    const cur = JSON.parse(localStorage.getItem('currentUser')||'null')
-    if(!cur || cur.role !== 'admin'){ 
-      alert('Acceso denegado. Inicia sesión como admin desde login.')
-      navigate('/login') 
+    const storedUser = localStorage.getItem('currentUser');
+    if (storedUser) {
+      try {
+        const userData = JSON.parse(storedUser);
+        if (userData.role !== 'admin') {
+          alert('Acceso denegado. Necesitas permisos de administrador.');
+          navigate('/login');
+          return;
+        }
+      } catch(e) {
+        console.error('Error parseando usuario:', e);
+        navigate('/login');
+        return;
+      }
+    } else if (!user || user.role !== 'admin') { 
+      alert('Acceso denegado. Inicia sesión como admin desde login.');
+      navigate('/login');
+      return;
+    }
+    
+    loadAll();
+  },[user, navigate])
+
+  const loadAll = async () => {
+    const rpsResponse = await obtenerRPs()
+    const est = await obtenerEstadisticas()
+    const rend = await obtenerRendimientoRPs()
+    if(est) setEstadisticas(est.data)
+    if(rend) setRendimiento(rend.data)
+    setTimeout(()=> refreshChart(), 100)
+  }
+
+  // Crear nuevo usuario RP o admin
+  const createRP = async () => {
+    if(!newUserEmail.trim() || !newUserPass.trim() || !newUserNombre.trim()){ 
+      alert('Completa todos los campos')
       return 
     }
-    loadAll()
-    window.addEventListener('storage', onStorage)
-    return ()=> window.removeEventListener('storage', onStorage)
-  },[])
-
-  function onStorage(ev){
-    if(['boletos','usuarios','chat','boletos_updated_at','usuarios_updated_at','chat_updated_at'].includes(ev.key)){
-      loadAll()
+    
+    const resultado = await crearRP({
+      email: newUserEmail,
+      password: newUserPass,
+      name: newUserNombre,
+      role: newUserRole
+    })
+    
+    if(resultado) {
+      alert('Usuario creado exitosamente')
+      setNewUserEmail('')
+      setNewUserPass('')
+      setNewUserNombre('')
+      setNewUserRole('rp')
+      setFormKey(prev => prev + 1) // Forzar re-render del formulario
+      await obtenerRPs()
     }
   }
 
-  function loadAll(){
-    setUsers(JSON.parse(localStorage.getItem('usuarios')||'[]'))
-    setBoletos(JSON.parse(localStorage.getItem('boletos')||'[]'))
-    setChat(JSON.parse(localStorage.getItem('chat')||'[]'))
-    setTimeout(()=> refreshChart(),100)
-  }
+  // Actualizar gráfica de ventas
+  const refreshChart = () => {
+    if(!rendimiento || !rendimiento.rpVentas) return
 
-  // =============================
-  //   CREAR USUARIO
-  // =============================
-  function createUser(){
-    if(!newUser.trim()||!newPass.trim()){ alert('Completa los campos'); return }
-    const us = JSON.parse(localStorage.getItem('usuarios')||'[]')
-    if(us.find(x=>x.user===newUser)){ alert('Usuario ya existe'); return }
-    us.push({user:newUser, pass:newPass, role: newRole==='vendor'?'vendedor':'admin', name:newUser.split('@')[0]})
-    localStorage.setItem('usuarios', JSON.stringify(us))
-    localStorage.setItem('usuarios_updated_at', Date.now())
-    setNewUser(''); setNewPass('')
-    loadAll()
-  }
+    const labels = rendimiento.rpVentas.map(r => r.name || r.email)
+    const values = rendimiento.rpVentas.map(r => r.totalVentas || 0)
 
-  // =============================
-  //   CHAT ADMIN
-  // =============================
-  function sendAdminMsg(){
-    if(!adminMsg.trim()) return
-    const ch = JSON.parse(localStorage.getItem('chat')||'[]')
-    ch.push({from:'admin', text:adminMsg, at: new Date().toLocaleTimeString()})
-    localStorage.setItem('chat', JSON.stringify(ch))
-    localStorage.setItem('chat_updated_at', Date.now())
-    setAdminMsg('')
-    loadAll()
-  }
-
-  // =============================
-  //   VENTAS / COMPUTO
-  // =============================
-  function computeSales(){
-    const tickets = JSON.parse(localStorage.getItem('boletos')||'[]')
-    const agg = {}
-    let total=0
-    tickets.forEach(t=>{
-      if(!agg[t.vendedor]) agg[t.vendedor] = {count:0, total:0}
-      agg[t.vendedor].count +=1
-      agg[t.vendedor].total += Number(t.precio||0)
-      total += Number(t.precio||0)
-    })
-    return {agg, total, count: tickets.length}
-  }
-
-  // =============================
-  //   COLORES FIJOS POR VENDEDOR
-  // =============================
-  function randomColor(){
-    return `hsl(${Math.floor(Math.random()*360)}, 82%, 62%)`
-  }
-
-  // =============================
-  //   GRÁFICA MEJORADA
-  // =============================
-  function refreshChart(){
-    const {agg} = computeSales()
-    const labels = Object.keys(agg)
-    const values = labels.map(l=>agg[l].total)
-
-    labels.forEach(v=>{
+    labels.forEach(v => {
       if(!colorMap.current[v]){
-        colorMap.current[v] = randomColor()
+        colorMap.current[v] = `hsl(${Math.floor(Math.random()*360)}, 82%, 62%)`
       }
     })
 
@@ -118,7 +107,7 @@ export default function Admin(){
         data:{
           labels,
           datasets:[{
-            label:'Ventas Totales',
+            label:'Ventas Totales por RP',
             data: values,
             backgroundColor: labels.map(l=>colorMap.current[l]),
             borderColor: labels.map(l=>colorMap.current[l]),
@@ -141,82 +130,201 @@ export default function Admin(){
     }
   }
 
-  const {agg, total, count} = computeSales()
-
-  // =============================
-  //   RENDER
-  // =============================
+  const totalVentas = rendimiento?.totalVentas || 0
+  const totalBoletos = rendimiento?.totalBoletos || 0
   return (
-    <div style={{padding:20}}>
+    <div style={{padding:'20px', minHeight: '100vh', position: 'relative', zIndex: 100}}>
       <div className="topbar" style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
-        <h2>Admin — AFTER</h2>
-        <button className="btn-logout" onClick={()=>{ localStorage.removeItem('currentUser'); navigate('/login') }} style={{background:'#ff6d6d'}}>Cerrar sesión</button>
+        <div>
+          <h2 style={{margin: 0}}>Panel de Administración</h2>
+          <p style={{margin: '4px 0 0 0', fontSize: '14px', color: '#80cfff', opacity: 0.8}}>Bienvenido, {user?.name || user?.email}</p>
+        </div>
+        <button className="btn-logout" onClick={()=>{ logout(); navigate('/login') }}>Cerrar Sesión</button>
       </div>
 
       <div className="wrap">
         {/* Crear Usuarios*/}
         <div className="card">
-          <h3>Crear Vendedor / Admin</h3>
-          <label>Usuario</label><input value={newUser} onChange={e=>setNewUser(e.target.value)} />
-          <label>Contraseña</label><input type="password" value={newPass} onChange={e=>setNewPass(e.target.value)} />
-          <label>Rol</label>
-          <select value={newRole} onChange={e=>setNewRole(e.target.value)}>
-            <option value="vendor">Vendedor</option>
-            <option value="admin">Admin</option>
+          <h3>Crear Nuevo Usuario</h3>
+          <label>Email</label>
+          <input 
+            key={`email-${formKey}`}
+            value={newUserEmail} 
+            onChange={e=>setNewUserEmail(e.target.value)} 
+            type="email" 
+            placeholder="usuario@ejemplo.com"
+            autoComplete="off"
+          />
+          <label>Nombre Completo</label>
+          <input 
+            key={`nombre-${formKey}`}
+            value={newUserNombre} 
+            onChange={e=>setNewUserNombre(e.target.value)}
+            placeholder="Nombre del usuario"
+            autoComplete="off"
+          />
+          <label>Contraseña</label>
+          <input 
+            key={`password-${formKey}`}
+            type="password" 
+            value={newUserPass} 
+            onChange={e=>setNewUserPass(e.target.value)}
+            placeholder="Mínimo 6 caracteres"
+            autoComplete="new-password"
+          />
+          <label>Rol del Usuario</label>
+          <select value={newUserRole} onChange={e=>setNewUserRole(e.target.value)}>
+            <option value="rp">RP (Vendedor)</option>
+            <option value="admin">Administrador</option>
           </select>
-          <button onClick={createUser}>Crear usuario</button>
+          <button onClick={createRP} disabled={rpLoading}>
+            {rpLoading ? 'Creando usuario...' : 'Crear Usuario'}
+          </button>
 
-          <div className="small">Usuarios registrados:</div>
-          <div id="usersList" style={{marginTop:8}}>
-            {users.map(u => <div key={u.user} style={{padding:6, borderBottom:'1px dashed rgba(255,255,255,0.03)'}}>{u.user} — <small style={{color:'#bfeeff'}}>{u.role}</small></div>)}
+          <div style={{marginTop: 24, paddingTop: 20, borderTop: '1px solid rgba(0, 200, 255, 0.2)'}}>
+            <h4 style={{color: '#80cfff', fontSize: '15px', marginBottom: 12}}>
+              Usuarios Registrados ({rps?.length || 0})
+            </h4>
+            <div id="rpsList">
+              {rpLoading ? (
+                <div style={{textAlign: 'center', padding: '20px', color: '#80cfff'}}>
+                  <div>Cargando usuarios...</div>
+                </div>
+              ) : (rps && rps.length > 0) ? (
+                rps.map(rp => (
+                  <div key={rp.id} style={{
+                    padding: '12px',
+                    borderRadius: '8px',
+                    background: 'rgba(0, 150, 255, 0.05)',
+                    marginBottom: '8px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    transition: 'all 0.3s ease'
+                  }}>
+                    <div>
+                      <div style={{color: '#80cfff', fontSize: '11px', opacity: 0.7, marginBottom: '4px'}}>
+                        ID: {rp.id}
+                      </div>
+                      <div style={{fontWeight: 'bold', color: '#b3e4ff', fontSize: '14px'}}>
+                        Usuario: {rp.name || rp.nombre || rp.email || `Sin nombre`}
+                      </div>
+                      <small style={{color: '#80cfff', fontSize: '12px'}}>
+                        {rp.email && <div style={{marginTop: '4px'}}>{rp.email}</div>}
+                        <div style={{marginTop: '2px'}}>
+                          {rp.role === 'admin' ? 'Administrador' : (rp.role === 'rp' || rp.role === 'vendedor') ? 'Vendedor' : 'Usuario'}
+                        </div>
+                      </small>
+                    </div>
+                    <button 
+                      onClick={async () => {
+                        const userName = rp.name || rp.nombre || rp.email || `Usuario ${rp.id}`;
+                        if(confirm(`¿Eliminar a ${userName}?`)) {
+                          await eliminarRP(rp.id)
+                          await obtenerRPs()
+                        }
+                      }}
+                      style={{
+                        background: 'rgba(255, 109, 109, 0.2)',
+                        padding: '6px 16px',
+                        border: '1px solid #ff6d6d',
+                        color: '#ff6d6d',
+                        cursor: 'pointer',
+                        borderRadius: '6px',
+                        fontSize: '12px',
+                        fontWeight: 'bold',
+                        transition: 'all 0.3s ease',
+                        width: 'auto'
+                      }}
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                ))
+              ) : (
+                <div style={{textAlign: 'center', padding: '30px', color: '#80cfff', opacity: 0.6}}>
+                  <div>No hay usuarios registrados aún</div>
+                </div>
+              )}
+            </div>
           </div>
-
-          <hr style={{margin:'12px 0', border:'none', borderTop:'1px solid rgba(255,255,255,0.03)'}} />
-
-          {/* CHAT */}
-          <h3>Chat (Admin ↔ Vendedores)</h3>
-          <div id="chatBox" style={{height:220, overflow:'auto', padding:8, background:'rgba(0,0,0,0.25)', borderRadius:8, border:'1px solid rgba(108,212,255,0.08)'}}>
-            {chat.map((m,i)=>(
-              <div key={i} className={m.from==='admin'?'msgAdmin':'msgVend'}>
-                <b>{m.from.toUpperCase()}:</b> {m.text} <br/>
-                <small style={{color:'#bfeeff'}}>{m.at}</small>
-              </div>
-            ))}
-          </div>
-          <input value={adminMsg} onChange={e=>setAdminMsg(e.target.value)} placeholder="Escribe mensaje..." style={{marginTop:8}} />
-          <button onClick={sendAdminMsg}>Enviar</button>
         </div>
 
         {/* RESUMEN DE VENTAS */}
         <div className="card">
           <h3>Resumen de Ventas</h3>
-          <div style={{display:'flex', gap:12, marginTop:10}}>
-            <div style={{flex:1, background:'rgba(255,255,255,0.02)', padding:12, borderRadius:8}}>
-              <div className="small">Ganancia total</div>
-              <div style={{fontSize:20, color:'#6cd4ff', marginTop:6}}>${total.toFixed(2)}</div>
+          <div style={{display:'flex', gap:16, marginTop:16}}>
+            <div style={{
+              flex:1, 
+              background:'linear-gradient(135deg, rgba(26, 160, 255, 0.15), rgba(0, 62, 128, 0.15))', 
+              padding:20, 
+              borderRadius:12,
+              border: '1px solid rgba(26, 160, 255, 0.3)',
+              transition: 'transform 0.3s ease',
+              cursor: 'default'
+            }}>
+              <div style={{fontSize: '14px', color: '#80cfff', marginBottom: '8px'}}>Ganancia Total</div>
+              <div style={{fontSize:32, fontWeight: 'bold', color:'#1aa0ff', marginTop:4}}>${Number(totalVentas).toFixed(2)}</div>
             </div>
-            <div style={{width:220, background:'rgba(255,255,255,0.02)', padding:12, borderRadius:8}}>
-              <div className="small">Boletos vendidos</div>
-              <div style={{fontSize:20, color:'#6cd4ff', marginTop:6}}>{count}</div>
+            <div style={{
+              flex:1, 
+              background:'linear-gradient(135deg, rgba(108, 212, 255, 0.15), rgba(77, 182, 255, 0.15))', 
+              padding:20, 
+              borderRadius:12,
+              border: '1px solid rgba(108, 212, 255, 0.3)',
+              transition: 'transform 0.3s ease',
+              cursor: 'default'
+            }}>
+              <div style={{fontSize: '14px', color: '#80cfff', marginBottom: '8px'}}>Boletos Vendidos</div>
+              <div style={{fontSize:32, fontWeight: 'bold', color:'#6cd4ff', marginTop:4}}>{totalBoletos}</div>
             </div>
           </div>
 
-          <h4 style={{marginTop:14}}>Ventas por Vendedor</h4>
-          <table id="salesTable">
-            <thead>
-              <tr><th>Vendedor</th><th>Boletos</th><th>Total</th><th>10% com.</th></tr>
-            </thead>
-            <tbody>
-              {Object.keys(agg).map(v => {
-                const row = agg[v]
-                const commission = (row.total*0.10).toFixed(2)
-                return (<tr key={v}><td>{v}</td><td>{row.count}</td><td>${row.total.toFixed(2)}</td><td>${commission}</td></tr>)
-              })}
-            </tbody>
-          </table>
+          <div style={{marginTop: 24}}>
+            <h4 style={{color: '#80cfff', fontSize: '16px', marginBottom: 16}}>Rendimiento por Vendedor</h4>
+            {rendimiento?.rpVentas && rendimiento.rpVentas.length > 0 ? (
+              <div style={{overflowX: 'auto'}}>
+                <table id="salesTable">
+                  <thead>
+                    <tr>
+                      <th>Vendedor</th>
+                      <th>Boletos</th>
+                      <th>Total</th>
+                      <th>Comisión (10%)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rendimiento.rpVentas.map(rp => {
+                      const commission = (rp.totalVentas * 0.10).toFixed(2)
+                      return (
+                        <tr key={rp.id}>
+                          <td style={{fontWeight: 'bold'}}>{rp.name || rp.email}</td>
+                          <td>{rp.totalBoletos || 0}</td>
+                          <td style={{color: '#1aa0ff', fontWeight: 'bold'}}>${rp.totalVentas?.toFixed(2) || 0}</td>
+                          <td style={{color: '#6cd4ff', fontWeight: 'bold'}}>${commission}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div style={{textAlign: 'center', padding: '40px', color: '#80cfff', opacity: 0.6}}>
+                <div>No hay datos de ventas aún</div>
+              </div>
+            )}
+          </div>
 
-          <h4 style={{marginTop:14}}>Gráfica en tiempo real</h4>
-          <canvas ref={chartRef} height="220"></canvas>
+          <div style={{marginTop: 24}}>
+            <h4 style={{color: '#80cfff', fontSize: '16px', marginBottom: 16}}>Gráfica de Ventas en Tiempo Real</h4>
+            {reporteLoading ? (
+              <div style={{textAlign: 'center', padding: '60px', color: '#80cfff'}}>
+                <div>Cargando gráfica...</div>
+              </div>
+            ) : (
+              <canvas ref={chartRef} height="240"></canvas>
+            )}
+          </div>
         </div>
       </div>
     </div>

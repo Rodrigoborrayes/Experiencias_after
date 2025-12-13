@@ -5,7 +5,7 @@ function SellerProtected() {
     const { user } = useAuth();
     
     if (!user) return <Navigate to="/login" replace />;
-    if (user.role !== 'vendedor') return <Navigate to="/" replace />;
+    if (user.role !== 'rp' && user.role !== 'vendedor') return <Navigate to="/" replace />;
     
     return <Outlet />;
 }

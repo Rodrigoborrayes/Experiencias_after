@@ -28,7 +28,8 @@ body {
   min-height: 100vh;
   font-family: "Inter", sans-serif;
   color: var(--white-glow);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   position: relative;
   background: radial-gradient(circle at 30% 20%, #120030, #030014 60%, #000010);
 }
@@ -53,6 +54,35 @@ body::before {
   100% { transform: translateY(-500px); }
 }
 
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
 /* ===========================================
    LOGO FLOTANTE CYBER (NUEVA ANIMACIÓN)
 =========================================== */
@@ -63,7 +93,7 @@ body::before {
   transform: translate(-50%, -50%);
   width: 1350px;
   height: 1350px;
-  z-index: 1;
+  z-index: 0;
   pointer-events: none;
 }
 
@@ -116,7 +146,8 @@ body::before {
     );
   background-size: 45px 45px;
   animation: gridMove 30s linear infinite;
-  z-index: 2;
+  z-index: 0;
+  pointer-events: none;
 }
 
 @keyframes gridMove {
@@ -135,7 +166,8 @@ body::before {
   filter: blur(130px);
   opacity: 0.55;
   animation: floatGlow 12s ease-in-out infinite alternate;
-  z-index: 1;
+  z-index: 0;
+  pointer-events: none;
 }
 
 .glow1 {
@@ -161,11 +193,12 @@ body::before {
 =========================================== */
 .center-card {
   position: relative;
-  z-index: 5;
+  z-index: 100;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
+  pointer-events: none;
 }
 
 .neon-card {
@@ -180,6 +213,7 @@ body::before {
     0 0 40px rgba(255, 0, 160, 0.25);
   animation: pulseGlow 4s ease-in-out infinite;
   position: relative;
+  pointer-events: auto;
 }
 
 @keyframes pulseGlow {
@@ -320,8 +354,294 @@ button {
   font-weight: bold;
   cursor: pointer;
   transition: transform .2s ease;
+  pointer-events: auto;
+  position: relative;
+  z-index: 10;
 }
 
 button:hover {
   transform: scale(1.03);
+}
+
+/* ===========================================
+   ESTILOS PARA ADMIN Y VENDEDOR
+=========================================== */
+.wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+  animation: fadeInUp 0.5s ease-out;
+}
+
+.card {
+  background: rgba(15, 5, 32, 0.7);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(0, 200, 255, 0.3);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s ease;
+  animation: fadeInUp 0.6s ease-out;
+}
+
+.card:hover {
+  border-color: rgba(0, 200, 255, 0.5);
+  box-shadow: 0 8px 30px rgba(0, 200, 255, 0.2);
+  transform: translateY(-2px);
+}
+
+.card h3 {
+  margin-top: 0;
+  color: var(--blue-200);
+  font-size: 20px;
+  border-bottom: 2px solid rgba(0, 200, 255, 0.2);
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+}
+
+.card h4 {
+  color: var(--blue-300);
+  font-size: 16px;
+  margin-top: 20px;
+  margin-bottom: 10px;
+}
+
+.card label {
+  display: block;
+  color: var(--blue-300);
+  font-size: 13px;
+  margin-bottom: 6px;
+  margin-top: 12px;
+}
+
+.card input,
+.card select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 150, 255, 0.4);
+  background: rgba(0, 40, 70, 0.5);
+  color: white;
+  font-size: 14px;
+  margin-bottom: 8px;
+  transition: all 0.3s ease;
+}
+
+.card input:focus,
+.card select:focus {
+  outline: none;
+  border-color: rgba(26, 160, 255, 0.8);
+  background: rgba(0, 40, 70, 0.7);
+  box-shadow: 0 0 0 3px rgba(26, 160, 255, 0.1);
+}
+
+.card select {
+  cursor: pointer;
+}
+
+.card button {
+  margin-top: 12px;
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, var(--blue-500), var(--blue-800));
+  border: none;
+  color: white;
+  font-weight: bold;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.card button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translate(-50%, -50%);
+  transition: width 0.5s ease, height 0.5s ease;
+  z-index: 0;
+}
+
+.card button:hover::before {
+  width: 400px;
+  height: 400px;
+}
+
+.card button > * {
+  position: relative;
+  z-index: 1;
+}
+
+.card button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(26, 160, 255, 0.5);
+}
+
+.card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.small {
+  font-size: 12px;
+  color: var(--blue-300);
+}
+
+.topbar {
+  background: rgba(15, 5, 32, 0.8);
+  backdrop-filter: blur(15px);
+  padding: 16px 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(0, 200, 255, 0.2);
+}
+
+.topbar h2 {
+  margin: 0;
+  color: var(--blue-200);
+  font-size: 24px;
+}
+
+.btn-logout {
+  padding: 10px 24px;
+  background: #ff6d6d;
+  border: none;
+  color: white;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  width: auto;
+}
+
+.btn-logout:hover {
+  background: #ff4444;
+  transform: translateY(-2px);
+}
+
+/* Tablas */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+
+table thead {
+  background: rgba(0, 150, 255, 0.1);
+}
+
+table th {
+  padding: 10px;
+  text-align: left;
+  color: var(--blue-200);
+  font-size: 13px;
+  border-bottom: 2px solid rgba(0, 200, 255, 0.3);
+}
+
+table td {
+  padding: 10px;
+  border-bottom: 1px solid rgba(0, 150, 255, 0.1);
+  font-size: 14px;
+  color: var(--white-glow);
+}
+
+table tr:hover {
+  background: rgba(0, 150, 255, 0.08);
+  transform: scale(1.01);
+  transition: all 0.2s ease;
+}
+
+/* Canvas para gráficas */
+canvas {
+  margin-top: 16px;
+  max-width: 100%;
+  background: rgba(0, 20, 40, 0.3);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+/* Vendor específico */
+.vendor-wrap {
+  grid-template-columns: 1fr;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+@media (min-width: 900px) {
+  .vendor-wrap {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.num {
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--blue-200);
+  margin-top: 8px;
+}
+
+.stat {
+  text-align: center;
+}
+
+/* Botones de acción pequeños */
+button[style*="background: #ff4444"],
+button[style*="background:#ff4444"] {
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+button[style*="background: #ff4444"]:hover,
+button[style*="background:#ff4444"]:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 15px rgba(255, 68, 68, 0.4);
+}
+
+button[style*="background: #ff4444"]:active,
+button[style*="background:#ff4444"]:active {
+  transform: scale(0.98);
+}
+
+/* Efecto de loading/spinner */
+.loading-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: white;
+  animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Scroll suave */
+* {
+  scroll-behavior: smooth;
+}
+
+/* Selección personalizada */
+::selection {
+  background: rgba(26, 160, 255, 0.3);
+  color: white;
+}
+
+/* Links hover */
+a {
+  transition: all 0.3s ease;
+}
+
+a:hover {
+  filter: brightness(1.2);
+  text-shadow: 0 0 8px currentColor;
 }
